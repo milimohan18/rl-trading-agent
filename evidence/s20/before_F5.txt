@@ -1,0 +1,13 @@
+# F5 BEFORE: whole-period questions crash with HTTP 413 (Groq free tier 8000 tokens/min)
+# Source: eval.py --label before (G3) and before_F1.txt attempts 4-5
+
+G3: How many losing trades did the agent make in total?
+Result: crashed: APIStatusError: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m2zwdhtceyxt2ns61xrfyy65` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 13760, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+
+# ===== Attempt 4 (stats question), 2026-12-04T11:18:10Z =====
+# Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?"
+[Error]: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m2zwdhtceyxt2ns61xrfyy65` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 11868, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+# ===== Attempt 5 (stats question), 2026-12-04T11:18:36Z =====
+# Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?"
+[Error]: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m2zwdhtceyxt2ns61xrfyy65` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 11936, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+# Command: python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"

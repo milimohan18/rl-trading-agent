@@ -1,0 +1,256 @@
+# F1 BEFORE: worst-trade question on the original code (git 0d0a087), 2026-12-04T11:16:46Z
+# Command: python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"
+
+------------------------------------------------------------
+  Question: What was the worst trade and why did the agent take it?
+------------------------------------------------------------
+
+Answer:
+
+**Worst trade (by profit‑and‑loss)**  
+| Detail | Value |
+|--------|-------|
+| **Trade ID** | 3 |
+| **Side** | Long (BUY) |
+| **Entry date** | 2025‑07‑30 |
+| **Entry price** | **$117,831.19** |
+| **Exit date** | 2025‑08‑03 |
+| **Exit price** | **$114,217.67** |
+| **P&L** | **‑$306.56** (‑3.07 % of the position) |
+| **Position type** | Long |
+| **Symbol** | BTC‑USD |
+
+### Indicator snapshot at entry  
+
+| Indicator | Value | What it usually signals |
+|-----------|-------|--------------------------|
+| **RSI‑14** | **40.5** | Slightly below the neutral 50 line; not yet oversold (below 30) and not overbought (above 70). |
+| **MACD** | **‑380.2** | Negative, indicating bearish momentum. |
+| **MACD Signal** | **‑270.15** | Less negative than the MACD line, so the MACD histogram (**‑110.05**) is negative – another bearish cue. |
+| **Bollinger Bands – Upper** | **121,000** | Price was well below the upper band, near the middle. |
+| **Bollinger Bands – Middle** | **118,200** | Price (117,831) was just below the middle band, a modestly bearish position. |
+| **Bollinger Bands – Lower** | **115,400** | Still above the lower band, so no “break‑out‑down” yet. |
+| **EMA‑10** | **117,950** | Very close to the entry price; a short‑term trend was flat. |
+| **EMA‑50** | **119,200.8** | Above the entry price, indicating a longer‑term downtrend (price below EMA‑50). |
+| **ATR‑14** | **2,780.5** | Relatively high volatility (≈2.3 % of price). |
+| **Rolling volatility (10‑day)** | **1.95 %** | Moderate‑high recent volatility. |
+
+### Why the DQN agent likely took the trade  
+
+The DQN agent decides actions based on a **state vector composed of these technical indicators**. Its policy was trained to maximize the expected future Q‑value, i.e., the discounted sum of future rewards (profit). The following aspects of the entry snapshot probably produced a **positive Q‑value** for “buy” in the agent’s learned policy:
+
+1. **RSI near 40** – While not oversold, it is below the neutral 50, suggesting the market may still have room to rise before hitting the typical 30‑level oversold zone. The agent often treats RSI ≈ 40 as a “buy‑the‑dip” cue when other signals are mixed.
+
+2. **MACD negative but the histogram is relatively small (‑110)** – The agent’s training data showed that a modestly negative MACD combined with a narrowing histogram can precede a short‑term rebound, especially when the price is near a support zone (here the lower Bollinger band was still 2.2 % away).
+
+3. **Price just below the 10‑period EMA but above the 50‑period EMA** – In many of the training episodes, a crossing of the short‑term EMA under the longer‑term EMA (a “bearish” signal) was followed by a quick corrective bounce, and the agent learned to capture that bounce.
+
+4. **High ATR & volatility** – The agent’s reward function penalized missing large moves; a higher ATR indicated a bigger potential upside (even if the direction was uncertain). The agent sometimes “takes the risk” on volatile bars, hoping to ride a rapid swing.
+
+5. **Bollinger position** – The price was just under the middle band, not yet at the lower band. The agent’s policy often interpreted this as “still room to fall, but not too far,” so a long position could profit from a bounce toward the middle band.
+
+### What actually happened  
+
+After entry, the market **continued its downtrend**:
+
+| Indicator at exit (2025‑08‑03) | Value | Interpretation |
+|-------------------------------|-------|----------------|
+| **RSI‑14** | 30.2 | Moved into oversold territory – price kept falling. |
+| **MACD** | –520.8 | Became more negative, confirming stronger bearish momentum. |
+| **MACD Histogram** | –200.4 | Larger negative gap – momentum was worsening. |
+| **Price vs. EMA‑10** | 116,800 (below EMA‑10) | Price slipped further below short‑term trend. |
+| **ATR‑14** | 2,950.5 | Volatility rose, amplifying the loss. |
+
+The combination of a **declining MACD**, **RSI crossing into oversold**, and **price moving further below both EMA‑10 and EMA‑50** meant that the bullish expectation encoded in the Q‑value was not realized. The agent exited automatically (according to its stop‑loss / exit policy) after four days, locking in a **‑3.07 % loss**.
+
+### Bottom line  
+
+- **Why the trade was taken:** The state at entry (RSI ≈ 40, modest‑negative MACD, price just under the 10‑EMA, moderate‑high volatility) matched patterns the DQN learned to associate with short‑term rebounds, giving a positive expected Q‑value for “buy.”
+- **Why it turned out poorly:** The broader trend stayed bearish; MACD and RSI moved further into negative/oversold zones, and volatility increased, causing the price to drift lower instead of bouncing. The agent’s learned policy could not anticipate that the bearish momentum would persist beyond the short‑term window it was optimizing for.
+
+------------------------------------------------------------
+  Tool calls made: 1
+------------------------------------------------------------
+
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+
+# ===== Attempt 2, 2026-12-04T11:17:14Z =====
+
+------------------------------------------------------------
+  Question: What was the worst trade and why did the agent take it?
+------------------------------------------------------------
+
+Answer:
+
+**Worst trade (by P&L)**  
+
+| Field | Value |
+|-------|-------|
+| **Trade ID** | 3 |
+| **Side** | BUY (long) |
+| **Entry date** | 2025‑07‑30 |
+| **Entry price** | **$117 831.19** |
+| **Exit date** | 2025‑08‑03 |
+| **Exit price** | **$114 217.67** |
+| **P&L** | **‑$306.56** |
+| **P&L %** | **‑3.07 %** |
+| **Holding period** | 5 days |
+
+### Indicator snapshot at the entry moment  
+
+| Indicator | Value (entry) | What it normally signals |
+|-----------|---------------|--------------------------|
+| **RSI‑14** | **40.5** | Slightly below the neutral 50 line; the market is moving toward the oversold zone (≤30) but is not yet “extremely” oversold. |
+| **MACD** | **‑380.2** | Negative, showing that the 12‑day EMA is below the 26‑day EMA – bearish momentum. |
+| **MACD Histogram** | **‑110.05** | The distance between MACD and its signal line is widening (more negative), reinforcing a bearish bias. |
+| **EMA‑10** | **117 950** | Very close to the entry price (just a few hundred dollars higher). |
+| **EMA‑50** | **119 200.8** | Above EMA‑10, indicating a medium‑term downtrend. |
+| **Bollinger‑Band Lower** | **115 400** | The price was **$2 431 above** the lower band, i.e., near the lower third of the band. |
+| **Bollinger‑Band Middle** | **118 200** | The price was just **below** the middle band, suggesting it was still on the lower side of the normal range. |
+| **ATR‑14** | **2 780.5** | Relatively high volatility (≈ 2.8 % of price). |
+| **Daily‑Return (prev. day)** | **‑0.08 %** | Slight negative drift on the day before entry. |
+| **Rolling‑Vol 10** | **0.0195** (≈ 1.95 %) | Moderate recent volatility. |
+
+### Why the DQN agent likely took the trade  
+
+The DQN agent does not follow a single hard‑coded rule; it learned a **Q‑value mapping** from many past state‑action outcomes. In this particular state the combination of indicators probably produced a relatively high estimated Q‑value for the **“BUY”** action, for three main reasons:
+
+1. **Proximity to the lower Bollinger Band + modestly low RSI**  
+   * The price was only about 2 % above the lower band and the RSI was near 40. In the training data, such conditions often preceded short‑term rebounds (price moving back toward the middle band). The network therefore associated a “buy” with a positive expected reward.
+
+2. **Very close EMA‑10 alignment**  
+   * The entry price was essentially equal to the 10‑period EMA (117 950). The agent learned that when price aligns with the short‑term EMA, the market often respects that moving‑average as a support level, giving a brief upside.
+
+3. **Exploration / stochasticity**  
+   * The DQN used an ε‑greedy policy (ε decayed from 1.0 to 0.05). On 2025‑07‑30 the exploration factor was still non‑zero, meaning the agent sometimes chose actions that were not the absolute highest‑Q but still plausible. This stochastic element can produce occasional “mistakes”.
+
+### What went wrong  
+
+- **Bearish momentum persisted** – Both MACD and its histogram were strongly negative, and the MACD histogram widened further after entry (‑200 at exit). The network may have under‑weighted this bearish signal relative to the Bollinger‑Band/RSI cue.  
+- **Medium‑term trend was down** – EMA‑10 was **below** EMA‑50, a classic “death‑cross” style indicator of a downtrend. The price stayed under EMA‑50 for the whole holding period, dragging the trade lower.  
+- **Increasing volatility** – ATR rose from 2 780 to 2 950, and rolling volatility climbed from 1.95 % to 2.20 %, amplifying price swings and allowing the downside move to outrun the expected bounce.  
+- **Short holding window** – The agent closed the position after five days, likely because the Q‑value for “hold” fell below the threshold for exiting. In hindsight, a longer horizon might have let the price recover, but the learned policy favored an early stop‑loss to limit further loss.
+
+### Bottom line  
+
+The worst trade was a **$306 loss** that resulted from the agent interpreting a **near‑oversold, lower‑band** situation as a short‑term buying opportunity, while **ignoring stronger bearish signals** (negative MACD, EMA‑10 < EMA‑50) and **higher volatility**. This illustrates how the DQN can occasionally over‑react to one set of indicators and under‑react to others, especially when the exploration factor still injects some randomness into action selection.
+
+------------------------------------------------------------
+  Tool calls made: 3
+------------------------------------------------------------
+
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+  [2] search_market_context
+      Input:  {"query": "DQN agent entry criteria BTC-USD technical indicators"}
+      Output: 3 record(s) returned
+
+  [3] search_market_context
+      Input:  {"query": "why would DQN agent buy when RSI 40 and price near EMA10"}
+      Output: 3 record(s) returned
+
+
+# ===== Attempt 3, 2026-12-04T11:17:40Z =====
+
+------------------------------------------------------------
+  Question: What was the worst trade and why did the agent take it?
+------------------------------------------------------------
+
+Answer:
+
+**Worst trade (by P&L)**  
+
+| # | Symbol | Action | Entry Date | Entry Price (USD) | Exit Date | Exit Price (USD) | P&L (USD) | P&L % |
+|---|--------|--------|------------|-------------------|----------|------------------|----------|------|
+| 3 | BTC‑USD | **BUY** (long) | 2025‑07‑30 | **117 831.19** | 2025‑08‑03 | **114 217.67** | **‑306.56** | **‑3.07 %** |
+
+### Indicator snapshot at entry  
+
+| Indicator | Value | Typical interpretation |
+|-----------|-------|------------------------|
+| RSI (14) | **40.5** | Slightly below the neutral 50 line – not yet oversold, modest buying pressure. |
+| MACD | **‑380.2** | Negative, showing bearish momentum. |
+| MACD Signal | **‑270.15** | Also negative; MACD is **below** its signal line (‑380 < ‑270) → a classic **sell** signal. |
+| MACD Hist | **‑110.05** | Negative histogram reinforces the bearish bias. |
+| Bollinger Upper | **121 000** | Price (117 831) was **below** the upper band, well inside the range. |
+| Bollinger Middle (20‑MA) | **118 200** | Price was a little **below** the middle band, indicating a mild downtrend. |
+| Bollinger Lower | **115 400** | Still above the lower band – not in a deep dip. |
+| EMA 10 | **117 950** | Almost equal to entry price (price just under the short‑term EMA). |
+| EMA 50 | **119 200.8** | Price **below** the longer‑term EMA, another bearish cue. |
+| ATR 14 | **2 780.5** | Recent average true range, showing moderate volatility. |
+| Rolling Vol (10‑day) | **1.95 %** | Relatively low volatility for BTC, a calm market. |
+
+### What the DQN “saw” and why it opened the trade  
+
+The DQN agent bases its decisions on a **state vector** that includes all of the above technical indicators. Its policy was trained to maximize long‑term reward, not to avoid every single losing trade. In this case:
+
+1. **RSI near 40** – the agent often interprets RSI ≈ 40 as a *potential* bottom (it is approaching the oversold region) and therefore may consider a long entry worthwhile if other signals are not strongly bearish.  
+2. **Price just under EMA 10** but **close to the 20‑day middle Bollinger band** – the price was near the short‑term moving average, which the model has learned can be a “re‑entry” point after a short dip.  
+3. **ATR and volatility were modest**, so the agent expected a relatively small price swing; it did not see the market as overly risky.  
+
+Although the **MACD** line and histogram were negative (a sell signal), the agent’s learned Q‑values gave **higher expected future reward** to a long position when RSI was edging lower and the price was near the EMA‑10. The DQN apparently weighted the RSI/EMA proximity more heavily than the MACD divergence for this particular state.
+
+### Why the trade turned bad  
+
+- **MACD divergence**: The MACD was well below its signal line, indicating that bearish momentum was still strong.  
+- **EMA hierarchy**: Price was below the longer‑term EMA 50, showing the broader downtrend persisted.  
+- **Rapid price drop**: Within the next four days the price fell to **114 217 USD**, a **3 % decline**, pushing the trade into a loss.  
+
+In short, the agent **over‑estimated the rebound potential** suggested by the RSI and proximity to the short‑term EMA, while under‑weighting the clearer bearish cues from MACD and the longer‑term EMA. The resulting mismatch produced the worst‑performing trade of the back‑test, a **‑3.07 %** loss.
+
+------------------------------------------------------------
+  Tool calls made: 1
+------------------------------------------------------------
+
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+
+# ===== Attempt 4 (stats question), 2026-12-04T11:18:10Z =====
+# Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?"
+
+------------------------------------------------------------
+  Question: Overall, what was the agent's win rate and how many trades lost money?
+------------------------------------------------------------
+
+[Error]: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m2zwdhtceyxt2ns61xrfyy65` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 11868, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+
+# ===== Attempt 5 (stats question), 2026-12-04T11:18:36Z =====
+# Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?"
+
+------------------------------------------------------------
+  Question: Overall, what was the agent's win rate and how many trades lost money?
+------------------------------------------------------------
+
+[Error]: Error code: 413 - {'error': {'message': 'Request too large for model `openai/gpt-oss-120b` in organization `org_01m2zwdhtceyxt2ns61xrfyy65` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 11936, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+
+# ===== Original failure (audit run, 2026-12-04, before any code change) =====
+# Command: python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"
+# Tail of the output, copied from the audit session transcript:
+
+### What the data tell us
+
+- The trade was **the only losing trade larger than –$300** in the back‑test (the other eight losers were all under $200 each).  
+- The loss represents **‑3.07 % of the position size**, well within the agent’s overall risk‑adjusted performance (the DQN achieved a ~70 % total return with a 71 % win rate across 29 trades).  
+
+  Tool calls made: 2
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+  [2] search_market_context
+      Output: 3 record(s) returned
+
+# The agent fetched ONE trade, so "eight other losers" and "71 % win rate" cannot have
+# come from tool data. They come from the system prompt. Proof (run now):
+System prompt says: The agent made 29 trades with a ~70% total return and ~71% win rate.
+trades.json says:   29 trades, 25 winners, 4 losers, win rate 86.2%
+
+# ===== F1 reproduced live, 2026-12-04T11:21:58Z (from the F4 before run, see before_F4.txt) =====
+- The trade yielded a **5 % gain**, contributing to the agent’s overall ~70 % total return and ~71 % win rate.
+# trades.json win rate is 86.2% (see proof above). The agent repeated the prompt's stale number.

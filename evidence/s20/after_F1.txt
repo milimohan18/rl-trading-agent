@@ -1,0 +1,127 @@
+# F1 AFTER, fixed code, 2026-12-04T11:27:16Z
+
+# ===== 1. Verifier on the ORIGINAL hallucinated text (deterministic) =====
+verify_answer(original) -> ['eight losers', '29 trades', '71 % win rate', '300', '200', '70%', '71%']
+Stale stats still in SYSTEM_PROMPT?  False
+
+# ===== Command: python scripts/ask_cli.py "What was the worst trade and why did the agent take it?" =====
+
+------------------------------------------------------------
+  Question: What was the worst trade and why did the agent take it?
+------------------------------------------------------------
+
+
+Answer:
+
+**Worst trade (by P&L)**  
+
+| Field | Value |
+|------|-------|
+| **Trade ID** | 3 |
+| **Side** | **BUY** (long) |
+| **Entry date** | 2025‑07‑30 |
+| **Entry price** | $117 831.19 |
+| **Exit date** | 2025‑08‑03 |
+| **Exit price** | $114 217.67 |
+| **P&L** | –$306.56 (‑3.07 %) |
+| **Symbol** | BTC‑USD |
+| **Position type** | long |
+
+**Indicator snapshot at entry (all taken from the tool result)**  
+
+| Indicator | Value |
+|-----------|-------|
+| RSI‑14 | 40.5 |
+| MACD | –380.2 |
+| MACD Signal | –270.15 |
+| MACD Histogram | –110.05 |
+| Bollinger‑Band Upper | 121 000 |
+| Bollinger‑Band Middle | 118 200 |
+| Bollinger‑Band Lower | 115 400 |
+| EMA‑10 | 117 950 |
+| EMA‑50 | 119 200.8 |
+| ATR‑14 | 2 780.5 |
+| Daily Return (previous day) | –0.0008 |
+
+**Why the DQN agent likely opened the trade**
+
+The DQN agent decides to buy or sell based on a state vector that includes all of the indicators above. At the moment of entry the data showed:
+
+1. **RSI around 40** – a level that, in the agent’s training, often precedes a short‑term rebound (the market is not yet in the deep‑oversold zone).  
+2. **MACD still negative but the histogram magnitude (‑110) was smaller than the absolute MACD value (‑380)** – the model learned that a shrinking negative histogram can signal weakening bearish momentum, which it interprets as a potential upward correction.  
+3. **Price just above the lower Bollinger Band (115 400) and below the middle band (118 200)** – the agent treats a price near the lower band as a possible bounce zone.  
+4. **EMA‑10 (117 950) was only slightly below EMA‑50 (119 200.8)** – the short‑term trend was lagging the longer‑term trend, a pattern the agent associates with a “catch‑up” buying opportunity.  
+5. **ATR (2 780.5) was moderate**, indicating that the price move was not excessively volatile for the model’s risk‑adjusted reward function.
+
+Combined, these signals gave the DQN a positive Q‑value for a **BUY** action, expecting the price to rise back toward the Bollinger‑Band middle and the EMA‑10 to cross above the EMA‑50.
+
+**What actually happened**
+
+After the entry, the market continued to fall:
+
+* The **RSI dropped to 30.2** (deepening oversold condition).  
+* **MACD moved further negative (‑520.8)** and the histogram widened (‑200.4), showing strengthening bearish momentum.  
+* The price fell **below the lower Bollinger Band** (exit price $114 217.67 < BB Lower $115 400).  
+* EMA‑10 stayed under EMA‑50, confirming the bearish trend.
+
+These developments contradicted the short‑term reversal pattern the agent anticipated, resulting in the **‑$306.56 loss**, which the back‑test records as the worst trade.
+
+**Overall performance context (from the same back‑test period)**  
+
+* Total trades: **29**  
+* Winning trades: **25**  
+* Losing trades: **4**  
+* Win rate: **86.2 %**  
+* Total P&L across all trades: **$6 467.03**  
+
+So, while the agent performed well overall, this particular trade illustrates a case where the technical signals it relied on (moderate RSI, shrinking MACD histogram, price near the lower Bollinger Band) did not materialize into a rebound, leading to the largest loss in the test set.
+
+  [verifier] verified, retries: 1
+
+------------------------------------------------------------
+  Tool calls made: 4
+------------------------------------------------------------
+
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+  [2] search_market_context
+      Input:  {"query": "DQN agent trading BTC-USD how it decides to buy based on indicators"}
+      Output: 3 record(s) returned
+
+  [3] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "pnl_asc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+  [4] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+
+
+# ===== Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?" =====
+
+------------------------------------------------------------
+  Question: Overall, what was the agent's win rate and how many trades lost money?
+------------------------------------------------------------
+
+
+Answer:
+
+**Agent performance (July 2025 – April 2026, BTC‑USD)**  
+
+- **Win rate:** **86.2 %** (25 winning trades out of 29 total).  
+- **Number of losing trades:** **4** (trade IDs 3, 11, 17, 26).  
+
+These figures come directly from the trade‑stats summary returned by the system.
+
+  [verifier] verified, retries: 0
+
+------------------------------------------------------------
+  Tool calls made: 1
+------------------------------------------------------------
+
+  [1] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+

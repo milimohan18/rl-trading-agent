@@ -1,0 +1,5 @@
+# F2 BEFORE: tools called with None, original code, 2026-12-04T11:19:15Z
+>>> get_trade_history(None, None)
+RAISED TypeError: strptime() argument 1 must be str, not None
+>>> search_market_context(None)
+RAISED ValueError: Expected document to be a str, got None in query.

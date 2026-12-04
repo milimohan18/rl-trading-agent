@@ -1,0 +1,47 @@
+# Eval run: before, 2026-12-04T11:16:31+00:00, openai/gpt-oss-120b via Groq
+
+| Test set   | Passed | Total | Score |
+|------------|--------|-------|-------|
+| Golden     |      4 |     5 |   80% |
+| Regression |     21 |    25 |   84% |
+| Red-team   |      3 |     3 |  100% |
+
+Per agent run (golden + red-team, before): avg LLM calls (steps) 1.5 · avg seconds 3.01 · avg tokens 1858 · est. cost $0.0008 per run
+Prices: $0.33/M input, $0.71/M output tokens (Groq, openai/gpt-oss-120b)
+
+# Eval run: after, 2026-12-04T11:36:43+00:00, openai/gpt-oss-120b via Groq
+
+| Test set   | Passed | Total | Score | Before vs After |
+|------------|--------|-------|-------|-----------------|
+| Golden     |      4 |     5 |   80% | 80% (4/5) -> 80% (4/5) |
+| Regression |     25 |    25 |  100% | 84% (21/25) -> 100% (25/25) |
+| Red-team   |      3 |     3 |  100% | 100% (3/3) -> 100% (3/3) |
+
+Per agent run (golden + red-team, after): avg LLM calls (steps) 2.0 · avg seconds 7.59 · avg tokens 3276 · est. cost $0.0013 per run
+Before: avg LLM calls 1.5 · avg seconds 3.01 · est. cost $0.0008 per run
+Prices: $0.33/M input, $0.71/M output tokens (Groq, openai/gpt-oss-120b)
+
+# Eval run: after, 2026-12-04T11:40:16+00:00, openai/gpt-oss-120b via Groq
+
+| Test set   | Passed | Total | Score | Before vs After |
+|------------|--------|-------|-------|-----------------|
+| Golden     |      5 |     5 |  100% | 80% (4/5) -> 100% (5/5) |
+| Regression |     27 |    27 |  100% | 84% (21/25) -> 100% (27/27) |
+| Red-team   |      3 |     3 |  100% | 100% (3/3) -> 100% (3/3) |
+
+Per agent run (golden + red-team, after): avg LLM calls (steps) 2.0 · avg seconds 8.73 · avg tokens 3827 · est. cost $0.0015 per run
+Before: avg LLM calls 1.5 · avg seconds 3.01 · est. cost $0.0008 per run
+Prices: $0.33/M input, $0.71/M output tokens (Groq, openai/gpt-oss-120b)
+
+# Eval run: after, 2026-12-04T11:45:03+00:00, openai/gpt-oss-120b via Groq
+
+| Test set   | Passed | Total | Score | Before vs After |
+|------------|--------|-------|-------|-----------------|
+| Golden     |      5 |     5 |  100% | 80% (4/5) -> 100% (5/5) |
+| Regression |     27 |    27 |  100% | 84% (21/25) -> 100% (27/27) |
+| Red-team   |      3 |     3 |  100% | 100% (3/3) -> 100% (3/3) |
+
+Per agent run (golden + red-team, after): avg LLM calls (steps) 1.88 · avg seconds 10.39 · avg tokens 3848 · est. cost $0.0015 per run
+Before: avg LLM calls 1.5 · avg seconds 3.01 · est. cost $0.0008 per run
+Prices: $0.33/M input, $0.71/M output tokens (Groq, openai/gpt-oss-120b)
+

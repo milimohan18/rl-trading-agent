@@ -1,4 +1,36 @@
-# RL Trading Agent 🤖📈
+## 🎓 Agentic AI Capstone: Trading Agent Assistant
+
+An LLM agent that explains a trained RL (DQN) trading agent's decisions by calling tools over its trade data, with a human approval gate before any paper trade.
+
+| Test set   | Passed | Total | Score | Before vs After |
+|------------|--------|-------|-------|-----------------|
+| Golden     |      5 |     5 |  100% | 80% (4/5) -> 100% (5/5) |
+| Regression |     27 |    27 |  100% | 84% (21/25) -> 100% (27/27) |
+| Red-team   |      3 |     3 |  100% | 100% (3/3) -> 100% (3/3) |
+
+Per agent run (after): 1.88 LLM calls · 10.39 s · 3,848 tokens · about $0.0015 (Groq `openai/gpt-oss-120b`). From `python eval.py --label after`, 2026-12-04.
+
+- **Code:** [trading-agent-assistant/](trading-agent-assistant/)
+- **Presentation:** [PRESENTATION.md](PRESENTATION.md)
+- **Evidence (failures found and fixed, F1–F6):** [evidence/EVIDENCE_REPORT.md](evidence/EVIDENCE_REPORT.md)
+- **Human gate proof:** [evidence/s20/gate_proof.txt](evidence/s20/gate_proof.txt)
+- **Live demo:** https://trading-agent-assistant.onrender.com (free tier: the first load can take about a minute)
+- **LangSmith trace:** not set up yet
+
+### How to run in 3 commands
+
+Put `GROQ_API_KEY=...` in `trading-agent-assistant/.env` first (see `.env.example`).
+
+```bash
+cd trading-agent-assistant
+pip install -r requirements.txt
+python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"
+```
+
+---
+
+## RL Trading Agent (DQN / PPO)
+
 
 A **Reinforcement Learning trading agent** that learns to make **Buy / Sell / Hold** decisions on real forex and crypto price data (BTC-USD, EUR-USD). Agents are evaluated against a passive **buy-and-hold** baseline across multiple risk-adjusted performance metrics.
 

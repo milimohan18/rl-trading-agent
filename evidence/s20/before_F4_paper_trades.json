@@ -1,0 +1,13 @@
+[
+  {
+    "order_id": "aca30412",
+    "placed_at": "2026-12-04T11:20:47+00:00",
+    "symbol": "BTC-USD",
+    "side": "buy",
+    "quantity": 0.01,
+    "reference_price": 71126.63,
+    "notional_usd": 711.27,
+    "reason": "Recent backtest shows a profitable long trade (trade_id 29) where buying at $68,500.4 and exiting at $71,940.7 yielded a $502.38 profit (~5.02%). The entry RSI was 19.8 (oversold), suggesting upward momentum, and MACD histogram turned positive by exit. This indicates favorable conditions for a long position.",
+    "approved_by": ""
+  }
+]

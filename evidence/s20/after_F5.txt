@@ -1,0 +1,27 @@
+# F5 AFTER: the same whole-period question, fixed code (from after_F1.txt)
+# ===== Command: python scripts/ask_cli.py "Overall, what was the agent's win rate and how many trades lost money?" =====
+
+------------------------------------------------------------
+  Question: Overall, what was the agent's win rate and how many trades lost money?
+------------------------------------------------------------
+
+
+Answer:
+
+**Agent performance (July 2025 – April 2026, BTC‑USD)**  
+
+- **Win rate:** **86.2 %** (25 winning trades out of 29 total).  
+- **Number of losing trades:** **4** (trade IDs 3, 11, 17, 26).  
+
+These figures come directly from the trade‑stats summary returned by the system.
+
+  [verifier] verified, retries: 0
+
+------------------------------------------------------------
+  Tool calls made: 1
+------------------------------------------------------------
+
+  [1] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+

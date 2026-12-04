@@ -1,0 +1,5 @@
+# F6 AFTER: eval.py --label after, run 2 (2026-12-04T11:40:16+00:00), same G1 task
+G1 What trades were made in August 2025?
+Result: PASS, all 5 trade P&Ls cited
+LLM calls: 5 | seconds: 54.74 (the client waited out the rate limit instead of crashing)
+Regression test: tests/test_regression.py::test_f6_rate_limit_returns_a_polite_answer_instead_of_crashing

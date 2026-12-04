@@ -1,0 +1,5 @@
+# F2 AFTER: same calls, fixed code, 2026-12-04T11:26:06Z
+>>> get_trade_history(None, None)
+[{'error': 'error: start_date must be a date string like 2025-08-01, got None.'}]
+>>> search_market_context(None)
+[{'error': 'error: query must be a non-empty string, got None.'}]
