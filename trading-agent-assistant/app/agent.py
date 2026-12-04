@@ -187,8 +187,8 @@ def _shorten(output: Any) -> Any:
             for r in output[:5]
         ]
         return rows + ([f"... {len(output) - 5} more"] if len(output) > 5 else [])
-    if isinstance(output, dict):
-        return {k: output[k] for k in list(output)[:8]}
+    if isinstance(output, dict):  # skip "period" so worst_trade and losing_trade_ids still fit
+        return {k: output[k] for k in [k for k in output if k != "period"][:10]}
     return str(output)[:300]
 
 
