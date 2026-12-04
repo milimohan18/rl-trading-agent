@@ -226,8 +226,55 @@
 
   const TOOL_NAMES = {
     get_trade_history: "trade log",
+    get_trade_stats: "trade stats",
     search_market_context: "market notes",
+    place_paper_trade: "paper trade",
   };
+
+  // Human gate: show what the agent wants to do and let the person decide
+  function addApprovalCard(msg, proposal) {
+    const card = document.createElement("div");
+    card.className = "approval";
+    card.style.cssText = "margin-top:10px;padding:12px 14px;border:1px solid var(--accent);border-radius:12px;font-size:14px";
+    const evidence = typeof proposal.evidence === "string"
+      ? proposal.evidence
+      : proposal.evidence.map((e) => e.tool + " " + JSON.stringify(e.input)).join("; ");
+    [["Action", proposal.action], ["Why", proposal.why], ["Evidence", evidence], ["Risk", proposal.risk]]
+      .forEach(([k, v]) => {
+        const row = document.createElement("div");
+        const b = document.createElement("b");
+        b.textContent = k + ": ";
+        row.append(b, v);
+        card.appendChild(row);
+      });
+    const buttons = document.createElement("div");
+    buttons.style.cssText = "display:flex;gap:8px;margin-top:10px";
+    const decide = async (approve) => {
+      buttons.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const res = await fetch("/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approval_id: proposal.approval_id, approve, approved_by: "web user (no login)" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const note = document.createElement("div");
+      note.style.marginTop = "8px";
+      note.textContent = res.ok ? data.answer : (data.detail || "The server returned an error.");
+      card.appendChild(note);
+      history.push({ role: "assistant", content: note.textContent });
+      scrollDown();
+    };
+    [["Approve", true], ["Reject", false]].forEach(([label, approve]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "send";
+      b.textContent = label;
+      b.addEventListener("click", () => decide(approve));
+      buttons.appendChild(b);
+    });
+    card.appendChild(buttons);
+    msg.appendChild(card);
+  }
 
   // Plain user/assistant turns, sent back to /ask so follow-ups have context
   let history = [];
@@ -313,6 +360,8 @@
         });
         msg.appendChild(src);
       }
+
+      if (data.pending_approval) addApprovalCard(msg, data.pending_approval);
 
       history.push({ role: "user", content: question }, { role: "assistant", content: data.answer || "" });
     } catch (err) {

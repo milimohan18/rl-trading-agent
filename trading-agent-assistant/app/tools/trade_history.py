@@ -66,16 +66,24 @@ def get_trade_history(
         - pnl, pnl_pct
         - indicators_at_entry, indicators_at_exit
     """
+    for name, value in (("start_date", start_date), ("end_date", end_date)):
+        if not isinstance(value, str) or not value.strip():
+            return [{"error": f"error: {name} must be a date string like 2025-08-01, got {value!r}."}]
+    if symbol is not None and not isinstance(symbol, str):
+        return [{"error": f"error: symbol must be a string like BTC-USD, got {symbol!r}."}]
+    if max_results is not None and (isinstance(max_results, bool) or not isinstance(max_results, int)):
+        return [{"error": f"error: max_results must be a whole number, got {max_results!r}."}]
+
     trades = _load_trades()
 
     try:
         start = _parse_date(start_date)
         end = _parse_date(end_date)
     except ValueError as e:
-        return [{"error": f"Invalid date format: {e}. Use YYYY-MM-DD."}]
+        return [{"error": f"error: invalid date format: {e}. Use YYYY-MM-DD."}]
 
     if start > end:
-        return [{"error": "start_date must be before or equal to end_date."}]
+        return [{"error": "error: start_date must be before or equal to end_date."}]
 
     results: List[Dict[str, Any]] = []
     for trade in trades:
@@ -106,6 +114,42 @@ def get_trade_history(
         results = results[:max_results]
 
     return results
+
+
+def get_trade_stats(
+    start_date: str = "2025-07-01",
+    end_date: str = "2026-04-30",
+    symbol: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Counts and totals for a period, computed from the trade log.
+
+    Use this instead of fetching every trade: it answers "how many", "win
+    rate", "total P&L" and "best/worst trade" in a few hundred tokens.
+    """
+    trades = get_trade_history(start_date, end_date, symbol=symbol)
+    if trades and "error" in trades[0]:
+        return trades[0]
+
+    winners = [t for t in trades if t["pnl"] > 0]
+    losers = [t for t in trades if t["pnl"] < 0]
+
+    def brief(t: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if t is None:
+            return None
+        return {k: t[k] for k in ("trade_id", "entry_date", "exit_date", "pnl", "pnl_pct")}
+
+    return {
+        "period": {"start_date": start_date, "end_date": end_date, "symbol": symbol or "all"},
+        "total_trades": len(trades),
+        "winning_trades": len(winners),
+        "losing_trades": len(losers),
+        "win_rate_pct": round(100 * len(winners) / len(trades), 1) if trades else None,
+        "total_pnl": round(sum(t["pnl"] for t in trades), 2),
+        "average_pnl": round(sum(t["pnl"] for t in trades) / len(trades), 2) if trades else None,
+        "best_trade": brief(max(trades, key=lambda t: t["pnl"], default=None)),
+        "worst_trade": brief(min(trades, key=lambda t: t["pnl"], default=None)),
+        "losing_trade_ids": [t["trade_id"] for t in losers],
+    }
 
 
 # ── Tool schema for the LLM (Anthropic format) ─────────────────────────────
@@ -149,5 +193,25 @@ TOOL_SCHEMA = {
             },
         },
         "required": ["start_date", "end_date"],
+    },
+}
+
+
+STATS_TOOL_SCHEMA = {
+    "name": "get_trade_stats",
+    "description": (
+        "Counts and totals for a period: total, winning and losing trades, "
+        "win rate, total and average P&L, best and worst trade. Use this for "
+        "any 'how many', 'win rate', 'overall' or 'total' question instead of "
+        "fetching every trade. Defaults to the whole test period."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "start_date": {"type": "string", "description": "ISO date, default 2025-07-01"},
+            "end_date": {"type": "string", "description": "ISO date, default 2026-04-30"},
+            "symbol": {"type": "string", "description": "Optional ticker filter, e.g. BTC-USD"},
+        },
+        "required": [],
     },
 }

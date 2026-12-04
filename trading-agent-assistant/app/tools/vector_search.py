@@ -244,6 +244,10 @@ def search_market_context(query: str, n_results: int = 3) -> List[Dict[str, Any]
     list[dict]
         List of ``{"id": ..., "text": ..., "distance": ...}`` dicts.
     """
+    if not isinstance(query, str) or not query.strip():
+        return [{"error": f"error: query must be a non-empty string, got {query!r}."}]
+    query = query[:500]
+
     collection = _get_collection()
 
     if collection is None:

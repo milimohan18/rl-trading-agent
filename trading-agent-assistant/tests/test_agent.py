@@ -236,7 +236,8 @@ class TestAgentMockLoop:
         resp_round_2 = MockMessageResponse(
             stop_reason="end_turn",
             content=[
-                MockTextBlock("In August 2025, 4 trades were made. RSI indicates momentum."),
+                # 5 matches the trade log; the verifier rejects a count the data doesn't support
+                MockTextBlock("In August 2025, 5 trades were made. RSI indicates momentum."),
             ],
         )
 

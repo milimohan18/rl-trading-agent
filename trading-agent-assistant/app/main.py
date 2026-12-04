@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 # Load environment before importing agent
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
-from app.agent import ask  # noqa: E402
+from app.agent import approve_pending, ask  # noqa: E402
 
 _INDEX_HTML = os.path.join(os.path.dirname(__file__), "static", "index.html")
 
@@ -86,6 +86,25 @@ class AskResponse(BaseModel):
     """Response body from the /ask endpoint."""
     answer: str
     tool_calls: list[ToolCallRecord]
+    pending_approval: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Set when a gated tool needs a person: send its approval_id to POST /approve.",
+    )
+    verification: Optional[Dict[str, Any]] = None
+    blocked: Optional[str] = None
+
+
+class ApproveRequest(BaseModel):
+    """Request body for the /approve endpoint (step 2 of the human gate)."""
+    approval_id: str = Field(..., min_length=1)
+    approve: bool
+    approved_by: str = Field(..., min_length=1, description="Who decided; written to approvals.log.")
+
+
+class ApproveResponse(BaseModel):
+    answer: str
+    decision: Optional[str] = None
+    order: Optional[Dict[str, Any]] = None
 
 
 # ── Endpoints ───────────────────────────────────────────────────────────────
@@ -144,4 +163,19 @@ async def ask_endpoint(request: AskRequest):
         tool_calls=[
             ToolCallRecord(**tc) for tc in result["tool_calls"]
         ],
+        pending_approval=result.get("pending_approval"),
+        verification=result.get("verification"),
+        blocked=result.get("blocked"),
     )
+
+
+@app.post("/approve", response_model=ApproveResponse)
+async def approve_endpoint(request: ApproveRequest):
+    """Approve or reject a paper trade the agent proposed (human gate, step 2).
+
+    Rejecting writes nothing. Every decision is logged to approvals.log.
+    """
+    result = approve_pending(request.approval_id, request.approve, request.approved_by.strip())
+    if result["decision"] is None:
+        raise HTTPException(status_code=404, detail=result["answer"])
+    return ApproveResponse(**result)
