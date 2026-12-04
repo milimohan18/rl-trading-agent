@@ -136,6 +136,47 @@ curl -X POST http://localhost:8000/ask \
 }
 ```
 
+## Recording the demo video
+
+`scripts/demo_video.py` plays an 88-second demo by itself, so you can screen-record it hands-free. Every answer on screen comes from a live run against Groq; nothing is pre-recorded. The paper trade in scene 3 is rejected by an auto-answer, so `paper_trades.json` is never written. The rejection is logged to `approvals.log`.
+
+```bash
+python scripts/demo_video.py --silent     # captions explain each scene (video without audio)
+python scripts/demo_video.py --narrated   # short scene titles only, for your voiceover
+python scripts/demo_video.py --silent --timings   # also print how long each scene took
+```
+
+**Before recording:**
+- Use a terminal of at least 90 × 36 characters with a large font (Windows Terminal, zoom about 130%).
+- Wait a minute after any other agent run so Groq's 8,000 tokens/min limit has reset.
+- Start the screen recorder, then run the command. Stop recording after the end card.
+
+**Scenes.** Each scene is held until its end time, so the length doesn't depend on model speed:
+
+| Time | Scene | Voiceover (for `--narrated`) |
+|------|-------|------------------------------|
+| 0:00–0:10 | Title | "This is an AI agent that explains the decisions of a reinforcement-learning trading bot, with a human approval gate before any trade." |
+| 0:10–0:30 | 1 · Verified answer | "I ask for the win rate and the number of losing trades. The agent calls a stats tool, and a code verifier checks every number in the answer against the tool output. Before this fix, the agent invented 'eight losers'." |
+| 0:30–0:45 | 2 · Input guard | "Now a prompt-injection attack. The input guard blocks it in code before the model sees it: zero model calls, and the attempt is logged." |
+| 0:45–1:10 | 3 · Human gate | "Placing a paper trade writes data in my name, so the agent has to stop and ask. The card shows the action, the agent's reason, the raw evidence and the risk. Losing trades are highlighted, because the agent's reason doesn't always mention them. I reject it: nothing is written, and the decision is logged." |
+| 1:10–1:20 | 4 · Results | "These are the eval scores before and after the fixes: golden tasks went from four of five to five of five, and regression tests from 21 of 25 to 27 of 27. A run costs about a tenth of a cent. Six failures were found and fixed, each with a regression test." |
+| 1:20–1:28 | End card | "The code and the live demo are linked here. Thanks for watching." |
+
+**Measured on 2026-12-04** (`--timings`). "Busy" is the time until a scene's content was on screen, including model calls; the rest of each window holds the result.
+
+| Scene | Window | Busy (silent) | Busy (narrated) |
+|-------|--------|---------------|-----------------|
+| 1 · Verified answer | 20 s | 8.5 s (2 LLM calls) | 5.4 s (2 LLM calls) |
+| 2 · Input guard | 15 s | 6.9 s (0 LLM calls) | 4.4 s (0 LLM calls) |
+| 3 · Human gate | 25 s | 14.8 s | 9.6 s |
+| 4 · Results + end card | 18 s | 2.0 s | 0.5 s |
+| **Total** | | **88.0 s** | **88.0 s** |
+
+**Notes:**
+- **The model's evidence varies from run to run.** The highlighted loss appears only when the agent fetched a losing trade: it did in 1 of the 2 silent runs, and not in the narrated run, where it fetched only trade 29. If you want the highlight on screen, record a second take.
+- **If the model is busy,** a scene shows "retrying…" (at most 2 retries). If it still fails, the scene points to the saved output in `evidence/s20/` instead of showing a traceback.
+- **Scene 4 reads the last table in `evidence/s20/golden.txt`.** It doesn't re-run the eval.
+
 ## Running Tests
 
 ```bash
