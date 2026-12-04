@@ -25,3 +25,8 @@ Thumbs.db
 
 # ChromaDB embedding model (downloaded at build time)
 .chroma_models/
+
+# Runtime logs and paper-trade output (written by the app, not source)
+approvals.log
+guards.log
+app/data/paper_trades.json
