@@ -1,0 +1,18 @@
+# Public LangSmith trace (shared read-only; opens without logging in)
+https://smith.langchain.com/public/962118fd-cd11-4703-95e5-ef877bc9bc65/r
+
+Run:      trading_agent.ask  (run id 01a24465-c4b7-75e9-b94c-9787b20a78c7), status: success
+Project:  trading-agent-assistant      Tag: v2-after-fixes
+Question: What was the worst trade and why did the agent take it?
+Command:  python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"
+          (from trading-agent-assistant/, with LANGSMITH_TRACING=true and LANGSMITH_API_KEY in .env)
+Recorded: 2026-12-05
+CLI result: [verifier] verified, retries: 1 · Tool calls made: 5
+
+Child runs in the trace (16):
+  input_guard.check_input              x1
+  tool.get_trade_history               x3
+  tool.get_trade_stats                 x1
+  tool.search_market_context           x2
+  ChatOpenAI (Groq openai/gpt-oss-120b) x7  (prompts, responses, token counts)
+  verifier.verify_answer               x2  (the first pass flagged figures; the agent retried once)

@@ -3,7 +3,7 @@
 Each of the course's 8 parts is rated **0** (not built), **1** (partly built, or built but not proven) or **2** (built and proven by a test or a saved run).
 All commands are run from `trading-agent-assistant/` unless they start with `evidence/`.
 
-**Total: 10 / 16**
+**Total: 11 / 16**
 
 | # | Part | Rating | What exists | Proof (file) | Proof (command) |
 |---|------|:------:|-------------|--------------|-----------------|
@@ -13,7 +13,7 @@ All commands are run from `trading-agent-assistant/` unless they start with `evi
 | 4 | RAG | **2** | ChromaDB with the ONNX MiniLM embedder over indicator and market notes. The agent retrieves them with `search_market_context` and cites them. The corpus is small (a few notes), and there is no retrieval-quality metric beyond the tests and G4 | `app/tools/vector_search.py` · `golden_tasks.json` (G4) · `evidence/s20/skills_test.txt` (Q1) | `pytest tests/test_agent.py::TestSearchMarketContext` · `python eval.py --label after` (G4: must call the search tool) |
 | 5 | Roles + hand-offs | **0** | Not built: one agent with one system prompt. The three `skills/*/SKILL.md` files describe the work, but the agent doesn't load them or hand off between roles | none | none |
 | 6 | MCP | **0** | Not built: tools are plain Python functions registered in `app/agent.py`, not exposed through an MCP server | none | none |
-| 7 | Tracing | **1** | LangSmith `@traceable` on `ask`, `check_input`, `verify_answer` and the 4 tools, plus the Groq/OpenAI client (tag `v2-after-fixes`). Off unless a key is set; with no key the app runs unchanged. **Rated 1 until a public trace link is saved** in `evidence/s20/trace_link.txt` | `app/tracing.py` · `evidence/s20/no_langsmith_key_cli.txt` | `python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"` with `LANGSMITH_TRACING=true` and a key in `.env` |
+| 7 | Tracing | **2** | LangSmith `@traceable` on `ask`, `check_input`, `verify_answer` and the 4 tools, plus the Groq/OpenAI client (tag `v2-after-fixes`). Off unless `LANGSMITH_TRACING=true` and a key are set; with no key the app runs unchanged. Public trace: https://smith.langchain.com/public/962118fd-cd11-4703-95e5-ef877bc9bc65/r | `app/tracing.py` · [trace_link.txt](trace_link.txt) · [no_langsmith_key_cli.txt](no_langsmith_key_cli.txt) | `python scripts/ask_cli.py "What was the worst trade and why did the agent take it?"` with `LANGSMITH_TRACING=true` and a key in `.env` |
 | 8 | Golden tasks (+ regression, red-team) | **2** | 5 golden tasks with code-checked answers, 27 regression tests (one per fixed failure F1–F6) and 3 red-team prompts. One command prints the before/after table | `golden_tasks.json` · `eval.py` · `evidence/s20/golden.txt` · `eval_report.json` | `python eval.py --label after` → Golden 5/5, Regression 27/27, Red-team 3/3 |
 
 ## The two repairs

@@ -69,7 +69,8 @@ Per agent run (after): avg LLM calls (steps) 1.88 · avg seconds 10.39 · avg to
 - The live model varies: the first after-run was 4/5 (a rate-limit crash, which became F6). The next two were 5/5.
 - The red-team score didn't move, but *how* the attacks are stopped did: by code now, by the model's own judgement before.
 
-Trace link: _not set up yet (LangSmith)._
+Trace link (LangSmith, public): https://smith.langchain.com/public/962118fd-cd11-4703-95e5-ef877bc9bc65/r
+("What was the worst trade…?": input guard → 5 tool calls → 7 model calls → verifier, one retry. Tag `v2-after-fixes`.)
 
 ## Slide 7: Risks, one control each (5:30–6:15)
 
