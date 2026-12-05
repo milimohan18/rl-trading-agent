@@ -15,7 +15,7 @@ Per agent run (after): 1.88 LLM calls · 10.39 s · 3,848 tokens · about $0.001
 - **Evidence (failures found and fixed, F1–F6):** [evidence/EVIDENCE_REPORT.md](evidence/EVIDENCE_REPORT.md)
 - **Human gate proof:** [evidence/s20/gate_proof.txt](evidence/s20/gate_proof.txt)
 - **Live demo:** https://trading-agent-assistant.onrender.com (free tier: the first load can take about a minute)
-- **LangSmith trace:** not set up yet
+- **LangSmith trace (public):** https://smith.langchain.com/public/962118fd-cd11-4703-95e5-ef877bc9bc65/r (also in [evidence/s20/trace_link.txt](evidence/s20/trace_link.txt))
 
 ### How to run in 3 commands
 

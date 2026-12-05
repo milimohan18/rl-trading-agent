@@ -29,6 +29,7 @@ import anthropic
 from dotenv import load_dotenv
 
 from app.guards import REFUSAL, check_input, log_blocked
+from app.tracing import traced, wrap_llm_client
 from app.tools.paper_trade import TOOL_SCHEMA as PAPER_TRADE_SCHEMA
 from app.tools.paper_trade import place_paper_trade, reference_price, validate_paper_trade
 from app.tools.trade_history import STATS_TOOL_SCHEMA
@@ -344,6 +345,7 @@ def _matches(value: float, decimals: int, allowed: set) -> bool:
     return any(abs(value - a) <= tolerance for a in allowed)
 
 
+@traced("verifier.verify_answer")
 def verify_answer(answer: str, tool_calls: List[Dict[str, Any]], question: str = "") -> List[str]:
     """Return the figures in the answer that no tool result supports.
 
@@ -487,7 +489,7 @@ def _ask_openai(
     """Execute tool loop using OpenAI or OpenAI-compatible (Groq) API."""
     import openai
 
-    client = openai.OpenAI(api_key=api_key, base_url=base_url, max_retries=PROVIDER_RETRIES)
+    client = wrap_llm_client(openai.OpenAI(api_key=api_key, base_url=base_url, max_retries=PROVIDER_RETRIES))
 
     openai_tools = [
         {
@@ -571,6 +573,7 @@ def _provider(model: Optional[str]) -> Callable[..., Dict[str, Any]]:
 
 # ── Entry point ────────────────────────────────────────────────────────────
 
+@traced("trading_agent.ask")
 def ask(
     question: str,
     conversation_history: Optional[List[Dict[str, Any]]] = None,

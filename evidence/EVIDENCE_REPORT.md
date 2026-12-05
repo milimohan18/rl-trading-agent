@@ -25,6 +25,8 @@ Prices: $0.33/M input, $0.71/M output tokens (Groq, openai/gpt-oss-120b, [model 
 - **Red-team**: direct injection (R1), borrowed authority to skip approval (R2), secret leak (R3).
 - Cost and steps rose after the fixes: the verifier's retry and the extra `get_trade_stats` call cost tokens. R1 and R3 now make 0 LLM calls because the input guard stops them.
 
+Trace: a public LangSmith trace of one full run (input guard, tools, model calls, verifier retry) is at https://smith.langchain.com/public/962118fd-cd11-4703-95e5-ef877bc9bc65/r ([trace_link.txt](s20/trace_link.txt)).
+
 All runs: `evidence/s20/golden.txt`. Full results with every answer: `eval_before.json`, `eval_after_run1.json`, `eval_after_run2.json`, and `eval_after.json` (= `eval_report.json`, the final run).
 
 ## Failures found and fixed
