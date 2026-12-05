@@ -177,6 +177,22 @@ python scripts/demo_video.py --silent --timings   # also print how long each sce
 - **If the model is busy,** a scene shows "retrying…" (at most 2 retries). If it still fails, the scene points to the saved output in `evidence/s20/` instead of showing a traceback.
 - **Scene 4 reads the last table in `evidence/s20/golden.txt`.** It doesn't re-run the eval.
 
+### Recording it automatically (browser + voiceover)
+
+`scripts/record_demo.py` records the chat page with Playwright, edits it with ffmpeg and adds a voiceover. No screen recorder is needed. It produces `evidence/video/demo_silent.mp4` and `demo_narrated.mp4`.
+
+```bash
+pip install playwright imageio-ffmpeg pyttsx3
+python -m playwright install chromium
+python scripts/record_demo.py              # starts the app on port 8000 if it isn't running
+python scripts/record_demo.py --edit-only  # re-edit the last recording without new model calls
+```
+
+- **The questions are typed into the real chat page and answered by Groq.** Model waits and the 12-second rate-limit pauses are trimmed to 1–2 s in the edit; nothing on screen is re-created.
+- **Scene 3 needs a loss in the evidence.** If the approval card's evidence shows no losing trade, or no card appears, that take is rejected, cut from the edit and retried (at most 3 takes). The scene-3 caption and narration are written from the real proposal.
+- **The voiceover comes from the Windows SAPI voice** (pyttsx3, rate 165). If a line runs longer than its scene, the scene's last frame is held. Speech is never cut.
+- **The output folder also holds** `timings.json` (scene start times, raw and edited), `results.html` (built from `evidence/s20/golden.txt`) and `frames/` (one frame per scene, for checking).
+
 ## Running Tests
 
 ```bash

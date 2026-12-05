@@ -3,3 +3,7 @@ __pycache__/
 .env
 mlruns/
 *.zip
+
+# Demo video: raw browser recording and narration clips (the MP4s are committed)
+evidence/video/raw/
+evidence/video/*.wav

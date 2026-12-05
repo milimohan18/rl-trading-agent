@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Results</title><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:#e2e8f0;
+height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
+h1{font-size:40px;margin:70px 0 8px} .sub{color:#94a3b8;font-size:18px;margin-bottom:28px}
+.row{display:flex;gap:22px} .card{background:#1e293b;border-radius:16px;padding:22px 30px;
+min-width:250px;text-align:center} .name{font-size:20px;color:#94a3b8}
+.big{font-size:56px;font-weight:700;color:#4ade80} .ba{font-size:17px;color:#cbd5e1}
+.facts{margin-top:30px;font-size:22px;line-height:1.7;text-align:center}
+.url{margin-top:18px;font-size:22px;color:#38bdf8}</style></head><body>
+<h1>Reliability: before vs after the fixes</h1>
+<div class="sub">From <code>python eval.py</code> (evidence/s20/golden.txt), Groq openai/gpt-oss-120b</div>
+<div class="row"><div class='card'><div class='name'>Golden</div><div class='big'>5/5</div><div class='ba'>80% (4/5) → 100% (5/5)</div></div><div class='card'><div class='name'>Regression</div><div class='big'>27/27</div><div class='ba'>84% (21/25) → 100% (27/27)</div></div><div class='card'><div class='name'>Red-team</div><div class='big'>3/3</div><div class='ba'>100% (3/3) → 100% (3/3)</div></div></div>
+<div class="facts">≈ <b>$0.0015</b> per question &nbsp;·&nbsp;
+<b>6 failures found and fixed</b> (F1–F6), each with a regression test</div>
+<div class="url">github.com/milimohan18/rl-trading-agent</div></body></html>
