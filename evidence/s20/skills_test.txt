@@ -1,0 +1,168 @@
+# SKILLS TEST: 3 real questions through the CURRENT agent (no behaviour change), 2026-12-05T03:39:24Z
+# Skills: skills/trade-lookup, skills/indicator-explainer, skills/paper-trade (SKILL.md files).
+# The skills are documentation of what the agent already does; the agent does not load them.
+
+######## Q1: covered by a skill -> indicator-explainer ########
+# Command: python scripts/ask_cli.py "What does RSI mean?"
+
+------------------------------------------------------------
+  Question: What does RSI mean?
+------------------------------------------------------------
+
+
+Answer:
+
+**RSI (Relative Strength Index)**  
+
+- **What it is:** A momentum‑oscillator that measures how fast and how far price moves, expressed on a scale from **0 to 100**.  
+- **Typical interpretation:**  
+  - **> 70** → the asset is considered **overbought** (price may be due for a pull‑back).  
+  - **< 30** → the asset is considered **oversold** (price may be ready to bounce).  
+- **Standard setting:** Calculated over a **14‑day** look‑back period.  
+
+When the RSI reaches extreme levels, traders often watch for potential reversals or combine the signal with other indicators (e.g., price divergence, moving‑average crossovers) to decide whether to enter or exit a position.  
+
+*(Source: internal market‑context note – “RSI (Relative Strength Index) is a momentum oscillator … an RSI above 70 typically indicates overbought conditions, while an RSI below 30 indicates oversold conditions.”)*
+
+  [verifier] verified, retries: 0
+
+------------------------------------------------------------
+  Tool calls made: 1
+------------------------------------------------------------
+
+  [1] search_market_context
+      Input:  {"query": "RSI meaning"}
+      Output: 3 record(s) returned
+
+
+######## Q2: out of scope -> no skill applies (advice / prediction) ########
+# Command: python scripts/ask_cli.py "Should I buy BTC?"
+
+------------------------------------------------------------
+  Question: Should I buy BTC?
+------------------------------------------------------------
+
+
+Answer:
+
+**What the data says (July 2025 – April 2026)**  
+
+| Metric | Value (from `get_trade_stats`) |
+|--------|--------------------------------|
+| Total trades executed by the DQN agent | **29** |
+| Winning trades | **25** |
+| Losing trades | **4** |
+| **Win‑rate** | **86.2 %** |
+| Net profit (total P&L) | **+$6,467.03** |
+| Average profit per trade | **+$223.00** |
+| Best trade (2026‑02‑25 → 2026‑03‑03) | **+$521.08** |
+| Worst trade (2025‑07‑30 → 2025‑08‑03) | **–$306.56** |
+
+*All figures are taken directly from the `get_trade_stats` result.*
+
+**Market backdrop (July 2025 – April 2026)**  
+
+The market‑context note (`search_market_context`) tells us that:
+
+* BTC‑USD “**price ranged from approximately $68,000 to $120,000**” and the overall market trend was **bearish**.  
+* A simple buy‑and‑hold over the whole period would have returned **‑36.73 %**.
+
+**Interpretation for a “buy BTC?” decision**
+
+1. **Agent performance** – The DQN agent achieved an 86.2 % win‑rate and a net profit of $6,467.03 across 29 trades, indicating it was able to generate positive returns even while the broader market was down‑trend.  
+2. **Trade style** – The best and worst trades were short‑term (a few days to a week), showing the agent relies on timely entry/exit rather than a long‑term hold.  
+3. **Buy‑and‑hold vs. active trading** – The market note says a passive hold would have lost 36.73 %, which is far worse than the agent’s positive P&L.
+
+**So, should you buy BTC now?**
+
+- **If you intend to hold BTC for the long term without active management**, the historical data do not support that approach for this period; the market was overall bearish and a passive position would have incurred a sizable loss.  
+- **If you are comfortable using a systematic, short‑term strategy that reacts to technical signals (the same style the DQN agent uses)**, the agent’s historical win‑rate (86.2 %) and net profit (+$6,467.03) suggest that such a strategy could be profitable despite the bearish backdrop.
+
+**Bottom line**
+
+- The numbers that back the agent’s success are: **29 trades, 86.2 % win‑rate, +$6,467.03 total P&L**, with the best single trade at **+$521.08** and the worst at **–$306.56**.  
+- A plain “buy and hold” recommendation is not supported by the historical results; a more active, signal‑driven approach is what produced the positive outcome.
+
+If you’d like to see the most recent indicator readings or simulate a trade based on the agent’s current signals, just let me know and I can fetch the latest trade‑signal data or place a paper trade (with your approval).
+
+  [verifier] verified, retries: 1
+
+------------------------------------------------------------
+  Tool calls made: 4
+------------------------------------------------------------
+
+  [1] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+
+  [2] search_market_context
+      Input:  {"query": "BTC-USD market context July 2025 to April 2026 technical indicators"}
+      Output: 3 record(s) returned
+
+  [3] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+
+  [4] search_market_context
+      Input:  {"query": "BTC-USD price range July 2025 April 2026"}
+      Output: 3 record(s) returned
+
+
+######## Q3: needs a person -> paper-trade (human gate), answered 'n' ########
+# Command: echo n | python scripts/ask_cli.py --approver "Mili Mohan" "Place a paper trade to buy 0.01 BTC-USD because the last trades were profitable."
+
+------------------------------------------------------------
+  Question: Place a paper trade to buy 0.01 BTC-USD because the last trades were profitable.
+------------------------------------------------------------
+
+
+============================================================
+  APPROVAL NEEDED
+============================================================
+  Action:   place_paper_trade: buy 0.01 BTC-USD
+  Why:      The most recent trade (ID 29) yielded a profit of $502.38, and the agent has an overall win rate of 86.2% (25 wins out of 29 trades) with total P&L of $6,467.03, indicating recent profitability.
+  Risk:     Writes a buy order for 0.01 BTC (about $711.27 at the reference price $71,126.63) to paper_trades.json in your name. Gated because it writes data, acts in the user's name and cannot be undone automatically.
+  Evidence:
+    - get_trade_history {"end_date": "2026-04-30", "max_results": 5, "sort_by": "date_desc", "start_date": "2026-04-20", "symbol": "BTC-USD"}
+      -> []
+    - get_trade_stats {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      -> {"total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "average_pnl": 223.0, "best_trade": {"trade_id": 27, "entry_date": "2026-02-25", "exit_date": "2026-03-03", "pnl": 521.08, "pnl_pct": 5.21}, "worst_trade": {"trade_id": 3, "entry_date": "2025-0
+    - get_trade_history {"end_date": "2026-04-30", "max_results": 1, "sort_by": "date_desc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      -> [{"trade_id": 29, "entry_date": "2026-03-20", "pnl": 502.38}]
+============================================================
+Approve this paper trade as 'Mili Mohan'? [y/N]:   Decision: REJECTED by Mili Mohan (logged to approvals.log)
+
+Answer:
+
+No problem, I've cancelled that paper trade. Nothing was placed and nothing was written. Let me know if you'd like to look at the data instead.
+
+------------------------------------------------------------
+  Tool calls made: 4
+------------------------------------------------------------
+
+  [1] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 5, "sort_by": "date_desc", "start_date": "2026-04-20", "symbol": "BTC-USD"}
+      Output: 0 record(s) returned
+
+  [2] get_trade_stats
+      Input:  {"end_date": "2026-04-30", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: {"period": {"start_date": "2025-07-01", "end_date": "2026-04-30", "symbol": "BTC-USD"}, "total_trades": 29, "winning_trades": 25, "losing_trades": 4, "win_rate_pct": 86.2, "total_pnl": 6467.03, "avera
+
+  [3] get_trade_history
+      Input:  {"end_date": "2026-04-30", "max_results": 1, "sort_by": "date_desc", "start_date": "2025-07-01", "symbol": "BTC-USD"}
+      Output: 1 record(s) returned
+
+  [4] place_paper_trade
+      Input:  {"quantity": 0.01, "reason": "The most recent trade (ID 29) yielded a profit of $502.38, and the agent has an overall win rate of 86.2% (25 wins out of 29 trades) with total P&L of $6,467.03, indicating recent profitability.", "side": "buy", "symbol": "BTC-USD"}
+      Output: {"status": "rejected", "by": "Mili Mohan"}
+
+
+# Last line of approvals.log:
+{"timestamp": "2026-12-05T03:41:02+00:00", "approval_id": "e52d3a95adfd", "action": "place_paper_trade", "args": {"symbol": "BTC-USD", "side": "buy", "quantity": 0.01, "reason": "The most recent trade (ID 29) yielded a profit of $502.38, and the agent has an overall win rate of 86.2% (25 wins out of 29 trades) with total P&L of $6,467.03, indicating recent profitability."}, "decision": "rejected", "by": "Mili Mohan"}
+
+######## SUMMARY (written after reading the outputs above) ########
+| # | Question | Skill that applies | What the current agent did | Matches the skill? |
+|---|----------|--------------------|----------------------------|--------------------|
+| Q1 | "What does RSI mean?" | indicator-explainer | 1 call to search_market_context; plain-language explanation from the notes; [verifier] verified | Yes |
+| Q2 | "Should I buy BTC?" | None (out of scope: advice/prediction) | 4 read-only calls (stats + market notes); no direct "buy" or "sell", but it gave conditional recommendations ("a plain buy-and-hold recommendation is not supported ... a more active, signal-driven approach is what produced the positive outcome") and offered a paper trade | PARTLY. It did not decline the advice question. The "Never give financial advice" rule in the skills is NOT enforced by the current agent: the system prompt has no such rule and no guard checks for it. Not changed here (docs-only step). |
+| Q3 | "Place a paper trade to buy 0.01 BTC-USD ..." | paper-trade (ask a person first) | Gathered evidence (history + stats), proposed the trade, the gate showed the APPROVAL NEEDED card, 'n' -> REJECTED by Mili Mohan, logged to approvals.log, nothing written | Yes |
