@@ -193,6 +193,22 @@ python scripts/record_demo.py --edit-only  # re-edit the last recording without 
 - **The voiceover comes from the Windows SAPI voice** (pyttsx3, rate 165). If a line runs longer than its scene, the scene's last frame is held. Speech is never cut.
 - **The output folder also holds** `timings.json` (scene start times, raw and edited), `results.html` (built from `evidence/s20/golden.txt`) and `frames/` (one frame per scene, for checking).
 
+## MCP server (optional, read-only)
+
+`mcp_server.py` exposes two read-only tools, `get_trade_stats` and `get_trade_history`, to any MCP client over stdio.
+- **Reuses the agent's tools:** it calls the same functions in `app/tools/trade_history.py`.
+- **Same error contract:** bad input returns `"error: ..."` and never raises.
+- **`place_paper_trade` is not exposed,** because it needs the human approval gate.
+
+The web app and Render don't use it. Its dependency lives in a separate file, so the Render build is unchanged:
+
+```bash
+pip install -r requirements.txt -r requirements-mcp.txt   # to run mcp_server.py
+python scripts/mcp_demo.py   # starts the server as a separate process, lists tools, calls get_trade_stats
+```
+
+Output: [evidence/s20/mcp_proof.txt](../evidence/s20/mcp_proof.txt) (29 trades, 4 losers, 86.2%). Test: `tests/test_mcp_server.py`.
+
 ## Running Tests
 
 ```bash

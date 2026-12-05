@@ -15,6 +15,3 @@ pytest>=8.0.0
 
 # Tracing (optional: on only when LANGSMITH_TRACING=true and LANGSMITH_API_KEY are set)
 langsmith>=0.1.0
-
-# MCP server (mcp_server.py, read-only trade tools; not used by the web app)
-mcp>=2.0
