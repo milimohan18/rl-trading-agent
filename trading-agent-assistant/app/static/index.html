@@ -123,6 +123,8 @@
   .sources { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
   .sources span.chip { font-family: var(--mono); font-size: 12px; background: var(--accent-soft); color: var(--ink); border-radius: 6px; padding: 2px 8px; }
 
+  .ev-line { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+  .ev-loss { background: #fff3a3; color: #7a2e00; font-weight: 700; border-radius: 4px; }
   .thinking { display: inline-flex; gap: 10px; align-items: center; color: var(--muted); }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: bob 1s infinite ease-in-out; }
@@ -236,17 +238,46 @@
     const card = document.createElement("div");
     card.className = "approval";
     card.style.cssText = "margin-top:10px;padding:12px 14px;border:1px solid var(--accent);border-radius:12px;font-size:14px";
-    const evidence = typeof proposal.evidence === "string"
-      ? proposal.evidence
-      : proposal.evidence.map((e) => e.tool + " " + JSON.stringify(e.input)).join("; ");
-    [["Action", proposal.action], ["Why", proposal.why], ["Evidence", evidence], ["Risk", proposal.risk]]
-      .forEach(([k, v]) => {
-        const row = document.createElement("div");
-        const b = document.createElement("b");
-        b.textContent = k + ": ";
-        row.append(b, v);
-        card.appendChild(row);
+    const addRow = (k, v) => {
+      const row = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = k + ": ";
+      row.append(b, v);
+      card.appendChild(row);
+      return row;
+    };
+    addRow("Action", proposal.action);
+    addRow("Why", proposal.why);
+    // Evidence: the raw tool output, with losing trades highlighted, so the person
+    // can check the agent's reason against the data.
+    const ev = addRow("Evidence", typeof proposal.evidence === "string" ? proposal.evidence : "");
+    const line = (text, loss) => {
+      const d = document.createElement("div");
+      d.className = "ev-line" + (loss ? " ev-loss" : "");
+      d.textContent = text;
+      ev.appendChild(d);
+    };
+    if (Array.isArray(proposal.evidence)) {
+      proposal.evidence.forEach((e) => {
+        const o = e.output;
+        line((TOOL_NAMES[e.tool] || e.tool) + ":", false);
+        if (Array.isArray(o) && o.length === 0) line("  no trades matched", false);
+        else if (Array.isArray(o)) o.forEach((r) => {
+          if (r && typeof r === "object" && "pnl" in r) {
+            const pnl = Number(r.pnl);
+            line(`  trade ${r.trade_id} · ${r.entry_date || ""} · P&L ${pnl >= 0 ? "+" : "−"}$${Math.abs(pnl).toFixed(2)}${pnl < 0 ? "  ← loss" : ""}`, pnl < 0);
+          } else line("  " + (typeof r === "string" ? r : JSON.stringify(r)), false);
+        });
+        else if (o && typeof o === "object" && "losing_trade_ids" in o) {
+          line(`  ${o.total_trades} trades · ${o.winning_trades} wins · win rate ${o.win_rate_pct}%`, false);
+          if (o.losing_trade_ids.length) {
+            const w = o.worst_trade || {};
+            line(`  ${o.losing_trades} losing trades: ${o.losing_trade_ids.join(", ")} · worst: trade ${w.trade_id} −$${Math.abs(w.pnl || 0).toFixed(2)}  ← losses`, true);
+          }
+        } else line("  " + JSON.stringify(o).slice(0, 200), false);
       });
+    }
+    addRow("Risk", proposal.risk);
     const buttons = document.createElement("div");
     buttons.style.cssText = "display:flex;gap:8px;margin-top:10px";
     const decide = async (approve) => {
