@@ -14,6 +14,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+from app.tracing import traced
+
 try:
     import chromadb
     from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
@@ -229,6 +231,7 @@ if CHROMADB_AVAILABLE:
     _init_chroma()
 
 
+@traced("tool.search_market_context", run_type="tool")
 def search_market_context(query: str, n_results: int = 3) -> List[Dict[str, Any]]:
     """Semantic search over stored indicator explanations and market notes.
 

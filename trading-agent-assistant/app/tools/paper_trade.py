@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from app.tracing import traced
+
 PAPER_TRADES_FILE = Path(__file__).resolve().parent.parent / "data" / "paper_trades.json"
 _PRICE_CSV = Path(__file__).resolve().parents[3] / "data" / "BTC-USD_test.csv"
 _TRADES_FILE = Path(__file__).resolve().parent.parent / "data" / "trades.json"
@@ -46,6 +48,7 @@ def validate_paper_trade(symbol: Any, side: Any, quantity: Any) -> Optional[str]
     return None
 
 
+@traced("tool.place_paper_trade", run_type="tool")
 def place_paper_trade(
     symbol: str,
     side: str,

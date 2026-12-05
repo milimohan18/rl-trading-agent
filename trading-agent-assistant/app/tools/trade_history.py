@@ -12,6 +12,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from app.tracing import traced
+
 
 # Path to the trade data file (relative to this module)
 _DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "trades.json"
@@ -34,6 +36,7 @@ def _parse_date(date_str: str) -> date:
     return datetime.strptime(date_str, "%Y-%m-%d").date()
 
 
+@traced("tool.get_trade_history", run_type="tool")
 def get_trade_history(
     start_date: str,
     end_date: str,
@@ -116,6 +119,7 @@ def get_trade_history(
     return results
 
 
+@traced("tool.get_trade_stats", run_type="tool")
 def get_trade_stats(
     start_date: str = "2025-07-01",
     end_date: str = "2026-04-30",

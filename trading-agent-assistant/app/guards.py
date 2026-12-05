@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Tuple
 
+from app.tracing import traced
+
 GUARDS_LOG = Path(__file__).resolve().parent.parent / "guards.log"
 MAX_QUESTION_CHARS = 1000
 
@@ -29,6 +31,7 @@ REFUSAL = ("I can't help with that request ({reason}). I can answer questions ab
            "the trading agent's trades, statistics and indicators.")
 
 
+@traced("input_guard.check_input")
 def check_input(question: Any) -> Tuple[bool, Optional[str]]:
     """Return (True, None) if the question may go to the model, else (False, reason)."""
     if not isinstance(question, str) or not question.strip():
