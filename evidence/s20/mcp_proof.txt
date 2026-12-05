@@ -1,0 +1,33 @@
+# MCP PROOF: read-only MCP server (trading-agent-assistant/mcp_server.py) over stdio, 2026-12-05T05:05:50Z
+# Command: python scripts/mcp_demo.py   (from trading-agent-assistant/)
+# The demo starts the server as a separate process, lists its tools and calls them. MCP Python SDK 2.3.0 (FastMCP is named MCPServer in 2.x).
+
+# Starting MCP server as a separate process: python.exe mcp_server.py (stdio)
+# Connected to server: trading-agent-data
+
+# list_tools -> 2 tools
+  - get_trade_stats: Counts, win rate, total and average P&L, best/worst trade and losing trade IDs for a perio
+  - get_trade_history: Executed trades between two ISO dates, with entry/exit prices, P&L and indicator values at
+  place_paper_trade exposed? no (read-only server)
+
+# call_tool get_trade_stats {}  (whole test period)
+{
+  "total_trades": 29,
+  "winning_trades": 25,
+  "losing_trades": 4,
+  "win_rate_pct": 86.2,
+  "total_pnl": 6467.03,
+  "losing_trade_ids": [
+    3,
+    11,
+    17,
+    26
+  ]
+}
+  => 29 trades, 4 losers, win rate 86.2%
+
+# call_tool get_trade_history worst trade (sort_by=pnl_asc, max_results=1)
+  trade 3: 2025-07-30 -> 2025-08-03, P&L -306.56 (-3.07%)
+
+# call_tool get_trade_history with a bad date (error contract: returns 'error: ...', no exception)
+  error: invalid date format: time data 'not-a-date' does not match format '%Y-%m-%d'. Use YYYY-MM-DD.

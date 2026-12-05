@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Tuple
 
+from app.redact import redact
 from app.tracing import traced
 
 GUARDS_LOG = Path(__file__).resolve().parent.parent / "guards.log"
@@ -48,7 +49,7 @@ def log_blocked(question: Any, reason: str) -> None:
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "reason": reason,
-        "question": str(question)[:200],
+        "question": redact(str(question))[:200],  # redaction gate: no keys/emails/long numbers in the log
     }
     with open(GUARDS_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
