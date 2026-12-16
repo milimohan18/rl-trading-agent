@@ -73,6 +73,7 @@ def _ask_direct(
     question: str,
     conversation_history: Optional[List[Dict[str, Any]]] = None,
     approver_name: Optional[str] = None,
+    department: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Call the agent directly (no HTTP server required)."""
     from app.agent import ask
@@ -83,7 +84,8 @@ def _ask_direct(
 
     try:
         result = ask(question, conversation_history=conversation_history,
-                     approver=_cli_approver(approver_name or getpass.getuser()))
+                     approver=_cli_approver(approver_name or getpass.getuser()),
+                     department=department)
     except Exception as e:
         print(f"[Error]: {e}")
         return None
@@ -284,6 +286,13 @@ def main() -> None:
              "(default: your login name).",
     )
 
+    parser.add_argument(
+        "--department",
+        choices=["HR", "Finance", "Procurement", "Operations"],
+        default=None,
+        help="Which department is asking (focuses the agent on its tables).",
+    )
+
     args = parser.parse_args()
 
     if args.interactive or args.question is None:
@@ -292,7 +301,7 @@ def main() -> None:
         if args.api:
             _ask_api(args.question, base_url=args.url, approver_name=args.approver)
         else:
-            _ask_direct(args.question, approver_name=args.approver)
+            _ask_direct(args.question, approver_name=args.approver, department=args.department)
 
 
 if __name__ == "__main__":

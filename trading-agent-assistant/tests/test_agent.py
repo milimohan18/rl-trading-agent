@@ -355,6 +355,7 @@ class TestFastAPIEndpoints:
         mock_ask.assert_called_once_with(
             "What happened in August?",
             conversation_history=[{"role": "user", "content": "hi"}],
+            department=None,  # no department in the request body
         )
 
     def test_ask_endpoint_missing_api_key(self):

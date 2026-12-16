@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import traceback
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -72,6 +72,10 @@ class AskRequest(BaseModel):
     conversation_history: Optional[list[dict]] = Field(
         default=None,
         description="Optional prior conversation turns for multi-turn dialogues.",
+    )
+    department: Optional[Literal["HR", "Finance", "Procurement", "Operations"]] = Field(
+        default=None,
+        description="Optional. Which department is asking; any other value is rejected (422).",
     )
 
 
@@ -150,6 +154,7 @@ async def ask_endpoint(request: AskRequest):
         result = ask(
             question,
             conversation_history=request.conversation_history,
+            department=request.department,
         )
     except Exception as e:
         traceback.print_exc()

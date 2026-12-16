@@ -138,6 +138,30 @@ The trade data comes from a DQN agent's backtest on the BTC-USD test set
 """
 
 
+# Departments a question can come from, and the tables each one should look at.
+DEPARTMENT_TABLES: Dict[str, List[str]] = {
+    "HR": ["employees", "leave_requests"],
+    "Finance": ["invoices"],
+    "Procurement": ["suppliers", "purchase_orders"],
+    "Operations": ["shipments"],
+}
+
+
+def system_prompt_for(department: Optional[str]) -> str:
+    """The system prompt, plus one line of context when the question has a department.
+
+    The department only focuses the model; it still chooses its own tools.
+    """
+    if department is None:
+        return SYSTEM_PROMPT
+    if department not in DEPARTMENT_TABLES:
+        raise ValueError(f"department must be one of {', '.join(DEPARTMENT_TABLES)}")
+    tables = ", ".join(DEPARTMENT_TABLES[department])
+    return (SYSTEM_PROMPT + f"\nThis question was submitted by the {department} department. "
+            f"Focus on its tables ({tables}) unless the question clearly asks about "
+            "something else.\n")
+
+
 # ── Tool execution ─────────────────────────────────────────────────────────
 
 def _fit_budget(result: Any) -> Any:
@@ -182,6 +206,7 @@ _PENDING: Dict[str, Dict[str, Any]] = {}
 class _RunState:
     """What one ask() call has done so far."""
     approver: Optional[Approver] = None
+    system: str = SYSTEM_PROMPT
     tool_calls: List[Dict[str, Any]] = field(default_factory=list)
 
 
@@ -466,7 +491,7 @@ def _ask_anthropic(
         response = client.messages.create(
             model=model,
             max_tokens=4096,
-            system=SYSTEM_PROMPT,
+            system=state.system,
             tools=_TOOL_SCHEMAS,
             messages=messages,
         )
@@ -527,7 +552,7 @@ def _ask_openai(
     ]
 
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT}
+        {"role": "system", "content": state.system}
     ]
     if conversation_history:
         messages.extend(conversation_history)
@@ -603,6 +628,7 @@ def ask(
     model: Optional[str] = None,
     max_tool_rounds: int = 5,
     approver: Optional[Approver] = None,
+    department: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Send a question to the LLM agent and get an answer with tool calls.
 
@@ -623,6 +649,10 @@ def ask(
         Called with the proposal for a gated tool; returns (approved, by).
         Without one (the API), the proposal is parked and returned as
         ``pending_approval`` for POST /approve.
+    department : str, optional
+        HR, Finance, Procurement or Operations. Adds one line to the system
+        prompt so the model focuses on that department's tables.
+        Anything else raises ValueError.
 
     Returns
     -------
@@ -631,13 +661,14 @@ def ask(
         or ``blocked`` / ``pending_approval`` / ``cancelled`` when a guard stops the run.
         Each tool_call is ``{"tool": "name", "input": {...}, "output": ...}``.
     """
+    system = system_prompt_for(department)  # validates the department first
     ok, reason = check_input(question)
     if not ok:
         log_blocked(question, reason)
         return {"answer": REFUSAL.format(reason=reason), "tool_calls": [], "blocked": reason}
 
     provider_run = _provider(model)
-    state = _RunState(approver=approver)
+    state = _RunState(approver=approver, system=system)
 
     def run(*args: Any) -> Dict[str, Any]:
         try:
