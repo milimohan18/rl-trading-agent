@@ -493,14 +493,17 @@ def _ask_anthropic(
     for _round in range(max_tool_rounds):
         response = client.messages.create(
             model=model,
-            max_tokens=4096,
+            max_tokens=16000,
             system=state.system,
             tools=_TOOL_SCHEMAS,
             messages=messages,
         )
 
+        if response.stop_reason == "refusal":  # Claude's safety check declined the request
+            return {"answer": "I can't help with that request.", "tool_calls": state.tool_calls}
+
         if response.stop_reason == "tool_use":
-            assistant_content = response.content
+            assistant_content = response.content  # kept whole, thinking blocks included
             messages.append({"role": "assistant", "content": assistant_content})
 
             tool_results = []
@@ -600,26 +603,41 @@ def _is_rate_limit(error: Exception) -> bool:
     return getattr(error, "status_code", None) in (413, 429)
 
 
-def _provider(model: Optional[str]) -> Callable[..., Dict[str, Any]]:
-    """Pick the provider loop from whichever API key is set."""
-    groq_key = os.getenv("GROQ_API_KEY")
-    anthropic_key = os.getenv("ANTHROPIC_API_KEY")
-    openai_key = os.getenv("OPENAI_API_KEY")
+PROVIDER_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "groq": "GROQ_API_KEY", "openai": "OPENAI_API_KEY"}
+DEFAULT_MODELS = {"anthropic": "claude-opus-5-5", "groq": "openai/gpt-oss-120b", "openai": "gpt-4o"}
 
-    if groq_key:
-        return lambda q, h, state, rounds: _ask_openai(
-            q, h, model or "openai/gpt-oss-120b", rounds, groq_key, state,
-            base_url="https://api.groq.com/openai/v1")
-    if anthropic_key:
-        return lambda q, h, state, rounds: _ask_anthropic(
-            q, h, model or "claude-sonnet-4-6", rounds, anthropic_key, state)
-    if openai_key:
-        return lambda q, h, state, rounds: _ask_openai(
-            q, h, model or "gpt-4o", rounds, openai_key, state)
+
+def choose_provider() -> str:
+    """Which LLM provider to use.
+
+    LLM_PROVIDER=anthropic|groq|openai in .env wins. If it is not set, the
+    first provider with a key is used, in the order anthropic, groq, openai.
+    """
+    chosen = os.getenv("LLM_PROVIDER", "").strip().lower()
+    if chosen:
+        if chosen not in PROVIDER_KEYS:
+            raise RuntimeError(f"LLM_PROVIDER must be one of {', '.join(PROVIDER_KEYS)}, not '{chosen}'.")
+        if not os.getenv(PROVIDER_KEYS[chosen]):
+            raise RuntimeError(f"LLM_PROVIDER={chosen} but {PROVIDER_KEYS[chosen]} is not set.")
+        return chosen
+    for name, key in PROVIDER_KEYS.items():
+        if os.getenv(key):
+            return name
     raise RuntimeError(
         "Neither GROQ_API_KEY, ANTHROPIC_API_KEY, nor OPENAI_API_KEY is set. "
         "Copy .env.example to .env and add your key."
     )
+
+
+def _provider(model: Optional[str]) -> Callable[..., Dict[str, Any]]:
+    """The tool loop for the chosen provider."""
+    name = choose_provider()
+    key = os.environ[PROVIDER_KEYS[name]]
+    model = model or os.getenv("LLM_MODEL") or DEFAULT_MODELS[name]
+    if name == "anthropic":
+        return lambda q, h, state, rounds: _ask_anthropic(q, h, model, rounds, key, state)
+    base_url = "https://api.groq.com/openai/v1" if name == "groq" else None
+    return lambda q, h, state, rounds: _ask_openai(q, h, model, rounds, key, state, base_url=base_url)
 
 
 # ── Entry point ────────────────────────────────────────────────────────────
@@ -635,7 +653,7 @@ def ask(
 ) -> Dict[str, Any]:
     """Send a question to the LLM agent and get an answer with tool calls.
 
-    Supports Groq (default if GROQ_API_KEY set), Anthropic Claude, or OpenAI.
+    Supports Anthropic Claude, Groq or OpenAI; see choose_provider().
 
     Parameters
     ----------
@@ -644,8 +662,8 @@ def ask(
     conversation_history : list, optional
         Prior conversation turns for multi-turn support (Phase 4).
     model : str, optional
-        Model identifier. Defaults to openai/gpt-oss-120b for Groq,
-        claude-sonnet-4-6 for Anthropic, or gpt-4o for OpenAI.
+        Model identifier. Defaults to LLM_MODEL from .env, else claude-opus-5-5
+        for Anthropic, openai/gpt-oss-120b for Groq, or gpt-4o for OpenAI.
     max_tool_rounds : int
         Maximum number of tool-call round-trips before forcing a text answer.
     approver : callable, optional
