@@ -1,0 +1,64 @@
+# Airtable end-to-end run, 2026-12-16 (UTC), real Airtable base, assistant running locally on Groq
+# (LLM_PROVIDER=groq, openai/gpt-oss-120b). Table created with: python airtable_bridge.py --create-table
+#
+# Run 1: 4 Pending questions (one per department) -> python airtable_bridge.py
+#   output: done: {'Answered': 4, 'Error': 0}
+#   figures checked against records.db: 7 pending leave requests; 14 overdue invoices = 219,154.57;
+#   top supplier Quantis Systems = 208,332.09; 3 delayed shipments (Gulf Express x2, BlueRoute Logistics x1)
+# Run 2: 1 more Pending question, ASSISTANT_URL=http://localhost:8999 (nothing listening) for that run only
+#   output: done: {'Answered': 0, 'Error': 1}
+#
+# Records as read back from Airtable afterwards:
+
+[Finance] How many invoices are overdue and what is their total amount?
+  Status: Answered | Answered at: 2026-12-16T18:04:33.000Z
+  Answer: **Overdue invoices**
+          
+          | Metric | Value |
+          |--------|-------|
+          | Number of overdue invoices | **14** |
+          | Total amount owed (USD) | **$219,154.57** |
+          
+          These figures come from the **sample finance data** in the company records database.
+
+[HR] How many leave requests are still pending, and for which employees?
+  Status: Answered | Answered at: 2026-12-16T18:05:31.000Z
+  Answer: The **leave_requests** table shows **7** requests that are still pending.  
+          
+          The employees who have those pending requests are:
+          
+          - Marco Kumar  
+          - Omar Haddad  
+          - Fatima Khan  
+          - Daniel Chen  
+          - Aisha Mansour  
+          - Ivan Brooks  
+          - Daniel Ibrahim  
+          
+          *(These figures come from the sample demo data in the HR records database.)*
+
+[Operations] How many shipments are delayed, and which carriers are they with?
+  Status: Answered | Answered at: 2026-12-16T18:04:28.000Z
+  Answer: **Delayed shipments (sample data)**  
+          
+          | Shipment ID | Carrier               | Expected date | Delivered date | Status |
+          |------------|----------------------|--------------|----------------|--------|
+          | SHP‑3001   | Gulf Express         | 2026‑02‑07   | – (null)       | Delayed |
+          | SHP‑3020   | BlueRoute Logistics  | 2026‑01‑28   | – (null)       | Delayed |
+          | SHP‑3024   **| Gulf Express         | 2026‑01‑15   | – (null)       | Delayed |
+          
+          **Count of delayed shipments:** **3**  
+          
+          These three shipments are marked as “Delayed” because their `delivered_date` is missing (i.e., they haven’t arrived) and the `expected_date` has already passed.  
+          
+          *Note: The data comes from the **sample** Operations → shipments table, so the numbers reflect the demo dataset rather than real‑world shipments.*
+
+[Procurement] Which supplier have we spent the most with, and how much?
+  Status: Answered | Answered at: 2026-12-16T18:05:04.000Z
+  Answer: The supplier with the highest total spend is **Quantis Systems**, with a summed purchase‑order amount of **$208,332.09**.
+          
+          *(These figures come from the sample procurement data in the company records database.)*
+
+[Procurement] What is the total value of purchase orders still in Draft?
+  Status: Error | Answered at: -
+  Answer: Error: Assistant not reachable at http://localhost:8999: HTTPConnectionPool(host='localhost', port=8999): Max retries exceeded with url: /ask (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8999): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))

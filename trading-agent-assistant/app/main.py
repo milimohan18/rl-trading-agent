@@ -96,6 +96,7 @@ class AskResponse(BaseModel):
     )
     verification: Optional[Dict[str, Any]] = None
     blocked: Optional[str] = None
+    rate_limited: Optional[bool] = None  # the model provider's rate limit stopped the run
 
 
 class ApproveRequest(BaseModel):
@@ -171,6 +172,7 @@ async def ask_endpoint(request: AskRequest):
         pending_approval=result.get("pending_approval"),
         verification=result.get("verification"),
         blocked=result.get("blocked"),
+        rate_limited=result.get("rate_limited"),
     )
 
 

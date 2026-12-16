@@ -257,7 +257,7 @@ Staff submit questions in an Airtable form. `airtable_bridge.py` answers them th
 2. **Add the settings:** put these in `.env` (see `.env.example`):
    ```
    AIRTABLE_TOKEN=...
-   AIRTABLE_BASE_ID=app...            # from the base URL: airtable.com/appXXXX/...
+   AIRTABLE_BASE_ID=app...            # the base ID, or just paste the base's URL
    ASSISTANT_URL=http://localhost:8000
    ```
 3. **Create the table:** run `python airtable_bridge.py --create-table`. If the token lacks the schema scope, the script prints the fields to create by hand:
@@ -277,8 +277,9 @@ Staff submit questions in an Airtable form. `airtable_bridge.py` answers them th
 | Assistant unreachable, or returns an HTTP error | `Error` | `Error: ...` with the reason |
 | Question is empty | `Error` | `Error: Empty question` |
 | Question asks for a paper trade (needs a person's approval) | `Error` | points to the web chat, where approval happens |
+| Model provider's rate limit stopped the answer | `Error` | says so; set Status back to `Pending` to retry |
 
-A failed record doesn't stop the run: the bridge moves on to the next one. Error records stay in the table, so a person can filter on `Status = Error` to follow up. A department the API doesn't accept is kept in Airtable but not sent. Tests: `tests/test_airtable_bridge.py` (mocked Airtable and assistant).
+A failed record doesn't stop the run: the bridge moves on to the next one. Error records stay in the table, so a person can filter on `Status = Error` to follow up. A department the API doesn't accept is kept in Airtable but not sent. Tests: `tests/test_airtable_bridge.py` (mocked Airtable and assistant). A real run against an Airtable base, with the assistant on Groq (4 Answered, then 1 Error with the assistant unreachable): [evidence/cv/airtable_e2e.txt](../evidence/cv/airtable_e2e.txt).
 
 ## Running Tests
 

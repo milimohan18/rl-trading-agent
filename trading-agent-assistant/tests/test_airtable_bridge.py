@@ -108,3 +108,16 @@ def test_unknown_department_is_stored_but_not_sent():
                     ask=lambda body: FakeResponse(body={"answer": "a"}))
     bridge.run_once(s, CFG)
     assert s.asked == [{"question": "Q"}]
+
+
+def test_base_id_can_be_given_as_a_pasted_url():
+    url = "https://airtable.com/appAbCdEf12345678/tblAbCdEf12345678/viwAbCdEf12345678?blocks=hide"
+    assert bridge.base_id_from(url) == "appAbCdEf12345678"
+    assert bridge.base_id_from("appAbCdEf12345678") == "appAbCdEf12345678"
+
+
+def test_rate_limited_answer_is_flagged_not_answered():
+    s = FakeSession([{"records": [rec("rec1", "Q")]}],
+                    ask=lambda body: FakeResponse(body={"answer": "try again", "rate_limited": True}))
+    assert bridge.run_once(s, CFG) == {"Answered": 0, "Error": 1}
+    assert "rate limit" in s.patches["rec1"]["Answer"]

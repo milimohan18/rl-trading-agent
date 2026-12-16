@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -58,6 +59,14 @@ class BridgeError(Exception):
     """A record could not be answered; the message is written to Answer."""
 
 
+def base_id_from(value: str) -> str:
+    """Accept a base ID (appXXXXXXXXXXXXXX) or a pasted Airtable URL that contains one."""
+    found = re.search(r"\bapp[A-Za-z0-9]{14}\b", value)
+    if not found:
+        sys.exit("AIRTABLE_BASE_ID must be a base ID like appXXXXXXXXXXXXXX (or the base's URL)")
+    return found.group(0)
+
+
 @dataclass
 class Config:
     token: str
@@ -71,7 +80,7 @@ class Config:
         missing = [k for k in ("AIRTABLE_TOKEN", "AIRTABLE_BASE_ID") if not os.getenv(k)]
         if missing:
             sys.exit(f"Missing in .env: {', '.join(missing)} (see .env.example)")
-        return cls(os.environ["AIRTABLE_TOKEN"], os.environ["AIRTABLE_BASE_ID"],
+        return cls(os.environ["AIRTABLE_TOKEN"], base_id_from(os.environ["AIRTABLE_BASE_ID"]),
                    os.getenv("ASSISTANT_URL", "http://localhost:8000").rstrip("/"),
                    os.getenv("AIRTABLE_TABLE", "Questions"))
 
@@ -129,6 +138,9 @@ def ask_assistant(session: requests.Session, cfg: Config, question: str,
             detail = r.text
         raise BridgeError(f"Assistant returned HTTP {r.status_code}: {detail}")
     data = r.json()
+    if data.get("rate_limited"):
+        raise BridgeError("The model provider's rate limit stopped this answer; set Status "
+                          "back to Pending to retry.")
     if data.get("pending_approval"):
         raise BridgeError("Needs a person's approval (paper trade); open the web chat to "
                           "approve or reject it. Proposed: " + data["pending_approval"]["action"])
