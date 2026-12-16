@@ -288,7 +288,7 @@ python -m pytest tests/ -v
 
 Tests mock the LLM call — no API key is required to run them.
 `tests/test_regression.py` holds one test per failure found and fixed (F1-F6).
-`tests/test_figures.py` checks figures against the database: 13 cases across the four departments and the trades table, plus trades-table and stats checks (15 figure tests), and 20 SQL-guard tests.
+`tests/test_figures.py` checks figures against the database: 21 figure tests (17 single figures across the four departments and the trades table, per-supplier order totals, best and worst trade, the trades table against trades.json, and get_trade_stats against the database), plus 20 SQL-guard tests.
 `tests/test_airtable_bridge.py` covers the bridge with a fake Airtable and assistant.
 
 ## Results (from `eval.py`)

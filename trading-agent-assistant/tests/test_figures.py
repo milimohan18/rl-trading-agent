@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -115,6 +116,25 @@ CASES = [
      "SELECT ROUND(SUM(pnl), 2) AS n FROM trades",
      lambda: round(sum(t["pnl"] for t in raw_rows("trades")), 2),
      "Total P&L across all trades was ${v:,.2f}.", lambda v: v + 500.0),
+    ("HR: total approved leave days",
+     "SELECT SUM(days) AS n FROM leave_requests WHERE status = 'Approved'",
+     lambda: sum(r["days"] for r in raw_rows("leave_requests") if r["status"] == "Approved"),
+     "Approved leave adds up to {v} days.", lambda v: v + 11),
+    ("Finance: average invoice value",
+     "SELECT ROUND(AVG(amount), 2) AS n FROM invoices",
+     lambda: round(sum(i["amount"] for i in raw_rows("invoices")) / len(raw_rows("invoices")), 2),
+     "The average invoice is ${v:,.2f}.", lambda v: v + 845.5),
+    ("Procurement: average supplier rating",
+     "SELECT ROUND(AVG(rating), 2) AS n FROM suppliers",
+     lambda: round(sum(s["rating"] for s in raw_rows("suppliers")) / len(raw_rows("suppliers")), 2),
+     "Suppliers are rated {v:.2f} out of 5 on average.", lambda v: v + 0.4),
+    ("Operations: average transit days",
+     "SELECT ROUND(AVG(julianday(delivered_date) - julianday(ship_date)), 2) AS n "
+     "FROM shipments WHERE status = 'Delivered'",
+     lambda: round(sum((date.fromisoformat(s["delivered_date"]) - date.fromisoformat(s["ship_date"])).days
+                       for s in raw_rows("shipments") if s["status"] == "Delivered")
+                   / sum(s["status"] == "Delivered" for s in raw_rows("shipments")), 2),
+     "Delivered shipments took {v:.2f} days on average.", lambda v: v + 1.5),
 ]
 
 
@@ -132,6 +152,39 @@ def test_tool_figure_matches_source_and_verifier_catches_a_wrong_one(sql, expect
     wrong = template.format(v=wrong_fn(expected))
     assert verify_answer(right, calls) == [], right
     assert verify_answer(wrong, calls) != [], wrong
+
+
+def test_purchase_order_total_per_supplier():
+    """A multi-row figure: every supplier's order total, not just the top one."""
+    expected: dict = {}
+    for po in raw_rows("purchase_orders"):
+        expected[po["supplier_id"]] = expected.get(po["supplier_id"], 0) + po["total_amount"]
+    sql = ("SELECT supplier_id, ROUND(SUM(total_amount), 2) AS total FROM purchase_orders "
+           "GROUP BY supplier_id ORDER BY supplier_id")
+    out = query_records(sql)
+    got = {r["supplier_id"]: r["total"] for r in out["rows"]}
+    assert got.keys() == expected.keys()
+    for sid, total in expected.items():
+        assert got[sid] == pytest.approx(total, abs=0.005), sid
+
+    calls = [{"tool": "query_records", "input": {"sql": sql}, "output": out}]
+    sid, total = next(iter(sorted(expected.items())))
+    assert verify_answer(f"Supplier {sid} received ${round(total, 2):,.2f} in orders.", calls) == []
+    assert verify_answer(f"Supplier {sid} received ${round(total, 2) + 77.7:,.2f} in orders.",
+                         calls) != []
+
+
+def test_best_and_worst_trade_pnl():
+    pnls = [t["pnl"] for t in raw_rows("trades")]
+    sql = "SELECT MAX(pnl) AS best, MIN(pnl) AS worst FROM trades"
+    out = query_records(sql)
+    assert (out["rows"][0]["best"], out["rows"][0]["worst"]) == (max(pnls), min(pnls))
+
+    calls = [{"tool": "query_records", "input": {"sql": sql}, "output": out}]
+    right = f"The best trade made ${max(pnls):,.2f} and the worst lost ${abs(min(pnls)):,.2f}."
+    wrong = f"The best trade made ${max(pnls):,.2f} and the worst lost ${abs(min(pnls)) + 50:,.2f}."
+    assert verify_answer(right, calls) == []
+    assert verify_answer(wrong, calls) != []
 
 
 def test_trades_table_matches_trades_json_row_by_row():
