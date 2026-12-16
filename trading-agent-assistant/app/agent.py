@@ -420,6 +420,9 @@ def verify_answer(answer: str, tool_calls: List[Dict[str, Any]], question: str =
 
     win_rates = {float(tc["output"]["win_rate_pct"]) for tc in tool_calls
                  if isinstance(tc["output"], dict) and tc["output"].get("win_rate_pct") is not None}
+    for tc in tool_calls:  # a win rate computed in SQL by query_records also counts
+        if tc["tool"] == "query_records" and isinstance(tc["output"], dict):
+            _collect_numbers(tc["output"].get("rows", []), win_rates)
     for m in _WIN_RATE.finditer(text):
         value = float(m.group(1) or m.group(2))
         if not any(abs(value - w) <= 1 for w in win_rates):
