@@ -31,6 +31,8 @@ from dotenv import load_dotenv
 from app.guards import REFUSAL, check_input, log_blocked
 from app.tracing import traced, wrap_llm_client
 from app.tools.paper_trade import TOOL_SCHEMA as PAPER_TRADE_SCHEMA
+from app.tools.records import TOOL_SCHEMA as RECORDS_SCHEMA
+from app.tools.records import query_records
 from app.tools.paper_trade import place_paper_trade, reference_price, validate_paper_trade
 from app.tools.trade_history import STATS_TOOL_SCHEMA
 from app.tools.trade_history import TOOL_SCHEMA as TRADE_HISTORY_SCHEMA
@@ -50,6 +52,7 @@ _TOOL_REGISTRY: Dict[str, Any] = {
     "get_trade_stats": get_trade_stats,
     "search_market_context": search_market_context,
     "place_paper_trade": place_paper_trade,
+    "query_records": query_records,
 }
 
 # List of all tool schemas to send to the LLM
@@ -58,6 +61,7 @@ _TOOL_SCHEMAS: List[Dict[str, Any]] = [
     STATS_TOOL_SCHEMA,
     VECTOR_SEARCH_SCHEMA,
     PAPER_TRADE_SCHEMA,
+    RECORDS_SCHEMA,
 ]
 
 # Tools that need a person's approval before they run, and why.
@@ -91,7 +95,14 @@ def register_tool(name: str, fn: Any, schema: Dict[str, Any]) -> None:
 # ── System prompt ──────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """\
-You are an expert assistant for an RL-based cryptocurrency trading system.
+You are a records assistant. Staff ask plain-English questions and you answer
+them from data, so nobody has to write SQL. You cover two areas:
+
+1. The company records database (query_records): HR (employees,
+   leave_requests), Finance (invoices), Procurement (suppliers,
+   purchase_orders) and Operations (shipments). These tables hold SAMPLE
+   demo data; mention that when you answer from them.
+2. An RL-based cryptocurrency trading system, described below.
 
 The system uses DQN and PPO reinforcement learning agents trained on BTC-USD
 historical data. It tracks technical indicators including RSI, MACD,
@@ -106,6 +117,8 @@ Rules for numbers:
 - Every number you state must appear in a tool result from this conversation.
 - For counts, win rates, totals, or best/worst trades over a period, call
   get_trade_stats. Never count or total trades from memory.
+- For the records database, compute counts, totals and averages in SQL
+  (COUNT, SUM, ROUND(AVG(x), 2)) and quote the values the query returns.
 - If the tools return nothing for a question, say so plainly.
 
 When presenting data to the user:
@@ -299,7 +312,8 @@ _NUMBER_WORDS = {w: i for i, w in enumerate(
     "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 _COUNT_CLAIM = re.compile(
     r"\b(\d+|" + "|".join(_NUMBER_WORDS) + r")\s+(?:(?!of\b|in\b|at\b)[\w-]+\s+)?"
-    r"(losing|losers?|losses|loss-making|winning|winners?|wins|profitable|trades?)\b",
+    r"(losing|losers?|losses|loss-making|winning|winners?|wins|profitable|trades?|"
+    r"employees?|invoices?|suppliers?|shipments?|orders?|requests?)\b",
     re.I)
 _WIN_RATE = re.compile(r"(\d+(?:\.\d+)?)\s*%\s*win rate|win rate[^\d%]{0,20}(\d+(?:\.\d+)?)\s*%", re.I)
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -333,6 +347,12 @@ def _allowed_counts(tool_calls: List[Dict[str, Any]]) -> set:
             trades = [t for t in out if isinstance(t, dict) and "pnl" in t]
             counts |= {len(trades), sum(t["pnl"] > 0 for t in trades),
                        sum(t["pnl"] < 0 for t in trades)}
+        elif isinstance(out, dict) and tc["tool"] == "query_records":
+            # a record count is supported if it is the row count or any whole
+            # number the query returned (e.g. SELECT COUNT(*) ...)
+            counts.add(out.get("row_count", -1))
+            for row in out.get("rows", []):
+                counts |= {v for v in row.values() if isinstance(v, int) and not isinstance(v, bool)}
         elif isinstance(out, dict):
             for k, v in out.items():
                 if isinstance(v, int) and not isinstance(v, bool) and "trades" in k:
@@ -368,6 +388,8 @@ def verify_answer(answer: str, tool_calls: List[Dict[str, Any]], question: str =
     for m in _COUNT_CLAIM.finditer(text):
         raw = m.group(1).lower()
         n = _NUMBER_WORDS[raw] if raw in _NUMBER_WORDS else int(raw)
+        if 1900 <= n <= 2100:  # "2026 invoices" is a year, not a count
+            continue
         if n not in counts:
             unsupported.append(m.group(0).strip())
 
@@ -395,7 +417,8 @@ def _feedback(unsupported: List[str]) -> str:
     return (
         "Your previous answer states figures that are not in any tool result: "
         f"{', '.join(unsupported)}. Call the tools again (use get_trade_stats for "
-        "counts, win rates and totals) and rewrite the answer using only numbers "
+        "trade counts, win rates and totals, or query_records with COUNT/SUM for "
+        "records) and rewrite the answer using only numbers "
         "that appear in tool results. Remove any figure you cannot support."
     )
 
