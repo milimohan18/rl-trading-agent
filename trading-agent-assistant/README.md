@@ -1,6 +1,6 @@
 # Trading Agent Assistant
 
-An LLM-powered assistant that answers natural-language questions about an RL trading system's behavior. It uses Anthropic Claude with native tool calling to fetch real trade data and indicator values, then composes grounded answers citing specific evidence.
+An LLM-powered assistant that answers natural-language questions about an RL trading system's behavior. It also answers questions about company records (HR, Finance, Procurement, Operations) from a SQLite database, so nobody has to write SQL. The model (Claude, Groq or OpenAI) picks its own tools through tool calling, fetches real data, and composes grounded answers citing specific evidence.
 
 Built as a companion to the [RL Trading Agent](../) project.
 
@@ -209,6 +209,77 @@ python scripts/mcp_demo.py   # starts the server as a separate process, lists to
 
 Output: [evidence/s20/mcp_proof.txt](../evidence/s20/mcp_proof.txt) (29 trades, 4 losers, 86.2%). Test: `tests/test_mcp_server.py`.
 
+## Records database
+
+Staff can ask plain-English questions of a SQLite records database instead of writing SQL. The model writes the SQL itself, through the read-only `query_records` tool.
+
+```bash
+python scripts/build_records_db.py   # rebuilds app/data/records.db (seeded: same rows every time)
+```
+
+| Table | Department | Rows | Data |
+|---|---|---|---|
+| `trades` | Trading | 29 | The RL agent's backtest trades, copied from `app/data/trades.json` (still used by the trade tools) |
+| `employees`, `leave_requests` | HR | 30, 35 | **Sample** |
+| `invoices` | Finance | 29 | **Sample** |
+| `suppliers`, `purchase_orders` | Procurement | 20, 35 | **Sample** |
+| `shipments` | Operations | 29 | **Sample** |
+
+The business tables are made-up demo data, and the assistant says so when it answers from them. `about_tables` records which tables are sample data.
+
+**How `query_records` stays read-only** ([app/tools/records.py](app/tools/records.py)):
+1. **Text guard:** `check_sql()` allows exactly one statement. It must start with `SELECT`, and it may contain no comments and none of INSERT, UPDATE, DELETE, DROP, ATTACH, PRAGMA, CREATE, ALTER, REPLACE or VACUUM.
+2. **Read-only connection:** the file is opened with `mode=ro` and `query_only`, so SQLite itself refuses a write that got past the guard.
+3. **Limits:** at most 50 rows come back, a query is stopped after 2 s, and errors come back as `{"error": ...}`, never as exceptions.
+
+The tool's description gives the model every table's columns, read from the database. The model picks between `query_records`, `get_trade_stats`, `get_trade_history`, `search_market_context` and `place_paper_trade` itself, through tool calling.
+
+## Department questions
+
+`POST /ask` takes an optional `department`: `HR`, `Finance`, `Procurement` or `Operations`. Any other value gets a 422.
+
+```bash
+curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
+  -d '{"question": "How many invoices are overdue and what is their total?", "department": "Finance"}'
+python scripts/ask_cli.py "How many leave requests are pending?" --department HR
+```
+
+The department adds one line to the system prompt naming that department's tables. It focuses the model, but the model still chooses its own tools. A real run of one question per department: [evidence/cv/department_live_check.txt](../evidence/cv/department_live_check.txt).
+
+**Choosing the model provider:** set `LLM_PROVIDER=anthropic|groq|openai` in `.env`. If it isn't set, the first key found is used, in the order `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`. The default Claude model is `claude-opus-5-5`, and `LLM_MODEL` overrides it.
+
+## Airtable integration
+
+Staff submit questions in an Airtable form. `airtable_bridge.py` answers them through `POST /ask` and writes each answer back to the record through the Airtable REST API.
+
+**Setup**
+1. **Create a token:** at https://airtable.com/create/tokens, make a personal access token with the scopes `data.records:read` and `data.records:write`. Add `schema.bases:write` if you want the script to create the table. Give it access to your base.
+2. **Add the settings:** put these in `.env` (see `.env.example`):
+   ```
+   AIRTABLE_TOKEN=...
+   AIRTABLE_BASE_ID=app...            # from the base URL: airtable.com/appXXXX/...
+   ASSISTANT_URL=http://localhost:8000
+   ```
+3. **Create the table:** run `python airtable_bridge.py --create-table`. If the token lacks the schema scope, the script prints the fields to create by hand:
+   Question (long text), Department (single select: HR, Finance, Procurement, Operations), Submitted by (single line text), Email (email), Status (single select: Pending, Answered, Error), Answer (long text), Answered at (date with time).
+4. **Build a form:** in Airtable, create a form view on the table with Question, Department, Submitted by and Email, and make Status default to `Pending`.
+5. **Run it:** start the assistant (`uvicorn app.main:app --port 8000`), then:
+   ```bash
+   python airtable_bridge.py           # answer every Pending record once
+   python airtable_bridge.py --watch   # keep checking every 30 s
+   ```
+
+**What happens to each Pending record**
+
+| Case | Status | Answer |
+|---|---|---|
+| Assistant answers | `Answered`, plus `Answered at` | the answer |
+| Assistant unreachable, or returns an HTTP error | `Error` | `Error: ...` with the reason |
+| Question is empty | `Error` | `Error: Empty question` |
+| Question asks for a paper trade (needs a person's approval) | `Error` | points to the web chat, where approval happens |
+
+A failed record doesn't stop the run: the bridge moves on to the next one. Error records stay in the table, so a person can filter on `Status = Error` to follow up. A department the API doesn't accept is kept in Airtable but not sent. Tests: `tests/test_airtable_bridge.py` (mocked Airtable and assistant).
+
 ## Running Tests
 
 ```bash
@@ -217,6 +288,8 @@ python -m pytest tests/ -v
 
 Tests mock the LLM call — no API key is required to run them.
 `tests/test_regression.py` holds one test per failure found and fixed (F1-F6).
+`tests/test_figures.py` checks figures against the database: 13 cases across the four departments and the trades table, plus trades-table and stats checks (15 figure tests), and 20 SQL-guard tests.
+`tests/test_airtable_bridge.py` covers the bridge with a fake Airtable and assistant.
 
 ## Results (from `eval.py`)
 
@@ -241,7 +314,8 @@ before/after outputs, and what is still weak: `../evidence/EVIDENCE_REPORT.md`.
 - **Mock data**: The trade history in `app/data/trades.json` is **realistic mock data** generated to match the DQN agent's trade count (29 trades on BTC-USD). Its win rate is 86.2% (25 winners, 4 losers), which does not match the backtest's 71.4% in `results/metrics.json`. It is not a direct replay of the trained model.
 - **Portfolio/demo project**: This is a demonstration of LLM tool-calling integrated with a trading system. It is **not** a production trading system.
 - **No real trades**: No real money is moved, no exchange connections are made, and no live trading is executed.
-- **LLM providers**: Supports Anthropic Claude (via `ANTHROPIC_API_KEY`) and OpenAI (via `OPENAI_API_KEY`).
+- **LLM providers**: Anthropic Claude, Groq and OpenAI; choose with `LLM_PROVIDER` (see Department questions).
+- **Sample business data**: the HR, Finance, Procurement and Operations tables in `records.db` are made up for the demo.
 - **Vector search**: Powered by local ChromaDB embedding collection with 15 curated indicator definitions and market context snippets.
 - **No authentication**: The API is open — intended for local development only.
 
